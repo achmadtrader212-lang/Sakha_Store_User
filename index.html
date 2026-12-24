@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Admin - Sakha Store</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --accent: #0ea5e9;
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --text-dark: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #cbd5e1;
+      --sidebar-width: 260px;
+      --warning: #f59e0b;
+      --info: #3b82f6;
+      --purple: #8b5cf6;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-dark);
+      min-height: 100vh;
+    }
+
+    /* ================= LOGIN VIEW ================= */
+    #loginSection {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      padding: 20px;
+    }
+
+    .login-card {
+      background: var(--bg-card);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      padding: 36px 32px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
+      text-align: center;
+    }
+
+    .logo-wrapper {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      background: #eff6ff;
+      border: 3px solid #dbeafe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .logo-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .logo-placeholder {
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 700;
+      padding: 8px;
+    }
+
+    .login-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-dark);
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+
+    .login-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      font-weight: 500;
+    }
+
+    .form-group {
+      text-align: left;
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dark);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      background-color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .btn-full {
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .alert-error {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: none;
+      text-align: left;
+    }
+
+    /* ================= DASHBOARD LAYOUT ================= */
+    #appSection {
+      display: none;
+      min-height: 100vh;
+    }
+
+    .layout-wrapper {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar Vertikal dengan Pembatas Garis Vertikal di Kanan */
+    .sidebar {
+      width: var(--sidebar-width);
+      background-color: #ffffff;
+      border-right: 2px solid #cbd5e1; /* Pembatas garis vertikal di kanan */
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .sidebar-brand {
+      padding: 20px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sidebar-brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: #eff6ff;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid #dbeafe;
+    }
+
+    .sidebar-brand-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .sidebar-brand-text h3 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .sidebar-brand-text span {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .sidebar-menu {
+      padding: 16px 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+    }
+
+    .menu-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 8px 12px 4px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .menu-item:hover {
+      background-color: #f1f5f9;
+      color: var(--primary);
+    }
+
+    .menu-item.active {
+      background-color: #eff6ff;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+    }
+
+    .menu-icon {
+      width: 22px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .sidebar-footer {
+      padding: 16px;
+      border-top: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+
+    .user-info {
+      margin-bottom: 10px;
+    }
+
+    .user-info .name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .user-info .role {
+      font-size: 11px;
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .btn-logout {
+      width: 100%;
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 9px;
+      font-size: 13px;
+    }
+
+    .btn-logout:hover {
+      background: #fecaca;
+    }
+
+    /* Main Content Area */
+    .main-content {
+      flex: 1;
+      padding: 24px 28px;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .topbar h1 {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .topbar p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .btn-refresh {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      color: var(--text-dark);
+      padding: 9px 14px;
+      font-size: 13px;
+    }
+
+    .btn-refresh:hover {
+      background: #f8fafc;
+    }
+
+    /* 4 Status Cards Bagian Atas Utama */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      border: 1px solid #e2e8f0;
+      border-top: 4px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .stat-card.warning { border-top-color: var(--warning); }
+    .stat-card.info { border-top-color: var(--info); }
+    .stat-card.purple { border-top-color: var(--purple); }
+    .stat-card.success { border-top-color: var(--success); }
+
+    .stat-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Panel Data Sheet & Toolbar */
+    .data-panel {
+      background: var(--bg-card);
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: #ffffff;
+    }
+
+    .panel-title-group h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .panel-title-group span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .panel-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+    }
+
+    .search-box input {
+      padding: 10px 14px;
+      border: 1.5px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 13px;
+      width: 260px;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .btn-add {
+      background-color: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-add:hover {
+      background-color: #059669;
+    }
+
+    /* Table Styles */
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      max-height: 560px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      background-color: #1e293b;
+      color: #ffffff;
+      font-weight: 600;
+      text-align: left;
+      padding: 12px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid #e2e8f0;
+      color: #334155;
+      white-space: nowrap;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    .btn-edit-row {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-edit-row:hover {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .loading-state, .empty-state {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    /* ================= MODAL FORM INPUT / EDIT VERTIKAL MODERN ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 540px;
+      border-radius: 16px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      max-height: 90vh;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f8fafc;
+    }
+
+    .modal-header h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .btn-close {
+      background: transparent;
+      border: none;
+      font-size: 22px;
+      color: var(--text-muted);
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .modal-body {
+      padding: 22px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .vertical-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .vertical-field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .vertical-field input, .vertical-field select, .vertical-field textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--text-dark);
+    }
+
+    .vertical-field input:focus, .vertical-field select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: #f8fafc;
+    }
+
+    .btn-cancel {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    @media (max-width: 768px) {
+      .layout-wrapper {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        border-right: none;
+        border-bottom: 2px solid #cbd5e1;
+      }
+      .search-box input {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= HALAMAN LOGIN ================= -->
+  <section id="loginSection">
+    <div class="login-card">
+      <div class="logo-wrapper" id="loginLogoBox">
+        <span class="logo-placeholder">SAKHA STORE</span>
+      </div>
+      <h1 class="login-title">Selamat datang di Portal User Sakha Store</h1>
+      <p class="login-subtitle">Silahkan Login</p>
+
+      <div id="loginError" class="alert-error"></div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="loginIdentity">Email atau Username</label>
+          <input type="text" id="loginIdentity" class="form-control" placeholder="Masukkan email atau username" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="Masukkan password" required>
+        </div>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-full">Masuk ke Dashboard</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= HALAMAN DASHBOARD ADMIN ================= -->
+  <section id="appSection">
+    <div class="layout-wrapper">
+      
+      <!-- Menu Kiri Vertikal Kebawah dengan Pembatas Garis Vertikal di Kanan -->
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-logo" id="sidebarLogoBox">
+            <span style="font-weight:800; color:#1e3a8a; font-size:12px;">SS</span>
+          </div>
+          <div class="sidebar-brand-text">
+            <h3>Sakha Store</h3>
+            <span>Admin E-Commerce</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-menu">
+          <div class="menu-label">Menu Manajemen</div>
+          <button class="menu-item active" data-sheet="Database" data-title="DataBase Barang" onclick="selectMenu(this)">
+            <span class="menu-icon">1</span> DataBase Barang
+          </button>
+          <button class="menu-item" data-sheet="In" data-title="Barang Masuk" onclick="selectMenu(this)">
+            <span class="menu-icon">2</span> Barang Masuk
+          </button>
+          <button class="menu-item" data-sheet="Pesanan" data-title="Daftar Pesanan" onclick="selectMenu(this)">
+            <span class="menu-icon">3</span> Daftar Pesanan
+          </button>
+          <button class="menu-item" data-sheet="Out" data-title="Barang Keluar" onclick="selectMenu(this)">
+            <span class="menu-icon">4</span> Barang Keluar
+          </button>
+          <button class="menu-item" data-sheet="Ongkir" data-title="List Ongkir" onclick="selectMenu(this)">
+            <span class="menu-icon">5</span> List Ongkir
+          </button>
+          <button class="menu-item" data-sheet="User" data-title="Data Pembeli" onclick="selectMenu(this)">
+            <span class="menu-icon">6</span> Data Pembeli
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="user-info">
+            <div class="name" id="loggedUserName">Admin</div>
+            <div class="role">Status: AKTIF</div>
+          </div>
+          <button class="btn btn-logout" onclick="handleLogout()">Keluar (Logout)</button>
+        </div>
+      </aside>
+
+      <!-- Konten Utama -->
+      <main class="main-content">
+        <div class="topbar">
+          <div>
+            <h1>Dashboard Manajemen Penjualan</h1>
+            <p>Ringkasan status pesanan real-time & pengelolaan data operasional Sakha Store</p>
+          </div>
+          <button class="btn btn-refresh" onclick="refreshAllData()">Segarkan Data</button>
+        </div>
+
+        <!-- Bagian Atas Utama: 4 Kartu Status Pesanan (Kolom W Sheet Pesanan) -->
+        <div class="stats-grid">
+          <div class="stat-card warning">
+            <div class="stat-title">Menunggu Konfirmasi</div>
+            <div class="stat-value" id="countMenunggu">-</div>
+            <div class="stat-sub">Sheet Pesanan • Kolom W</div>
+          </div>
+          <div class="stat-card info">
+            <div class="stat-title">Proses</div>
+            <div class="stat-value" id="countProses">-</div>
+            <div class="stat-sub">Sheet Pesanan • Kolom W</div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-title">Sedang Dikirim</div>
+            <div class="stat-value" id="countDikirim">-</div>
+            <div class="stat-sub">Sheet Pesanan • Kolom W</div>
+          </div>
+          <div class="stat-card success">
+            <div class="stat-title">Selesai</div>
+            <div class="stat-value" id="countSelesai">-</div>
+            <div class="stat-sub">Sheet Pesanan • Kolom W</div>
+          </div>
+        </div>
+
+        <!-- Panel Data Sheet Terpilih -->
+        <div class="data-panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 id="activeMenuTitle">DataBase Barang</h2>
+              <span id="activeSheetSubtitle">Sumber data: Sheet "Database"</span>
+            </div>
+            <div class="panel-actions">
+              <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Cari data pada tabel..." onkeyup="filterTable()">
+              </div>
+              <button class="btn btn-add" onclick="openFormModal(null)">+ Tambah Data</button>
+            </div>
+          </div>
+
+          <div id="tableLoading" class="loading-state">Memuat data dari Google Spreadsheet...</div>
+          <div id="tableEmpty" class="empty-state" style="display:none;">Belum ada data pada sheet ini.</div>
+
+          <div class="table-container" id="tableWrapper" style="display:none;">
+            <table>
+              <thead id="tableHead"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ================= MODAL INPUT / EDIT DATA VERTIKAL MODERN ================= -->
+  <div class="modal-overlay" id="formModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Tambah Data Baru</h3>
+        <button class="btn-close" onclick="closeFormModal()">&times;</button>
+      </div>
+      <form id="dynamicSheetForm" onsubmit="submitRowForm(event)">
+        <div class="modal-body" id="modalFieldsContainer">
+          <!-- Field vertikal akan dirender otomatis sesuai header kolom sheet -->
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-cancel" onclick="closeFormModal()">Batal</button>
+          <button type="submit" id="btnSaveRow" class="btn btn-primary">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI URL WEB APP GOOGLE APPS SCRIPT ANDA
+    // Ganti URL di bawah ini dengan URL hasil Deploy Apps Script (Web App)
+    // =========================================================================
+    const SCRIPT_URL = "MASUKKAN_URL_WEB_APP_APPS_SCRIPT_ANDA_DISINI";
+
+    let currentSheet = "Database";
+    let currentHeaders = [];
+    let currentRows = [];
+    let editingRowIndex = null;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadLogoFromDrive();
+      checkSavedSession();
+    });
+
+    // Memuat Logo dari Google Drive Folder ID: 19eknElU9eBmLiuPI5isHRmkvww9PNXFg
+    async function loadLogoFromDrive() {
+      if (!SCRIPT_URL || SCRIPT_URL.includes("https://script.google.com/macros/s/AKfycbzwhaUmEXL9qGIUHXe4IU9pSp8btwa_xX3mHewm2B0G9WadASJtHAYF88gVA9Fo0YKF/exec")) return;
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getLogo`);
+        const json = await res.json();
+        if (json.success && json.logoDataUrl) {
+          const imgHtml = `<img src="${json.logoDataUrl}" alt="Logo Sakha Store">`;
+          document.getElementById("loginLogoBox").innerHTML = imgHtml;
+          document.getElementById("sidebarLogoBox").innerHTML = imgHtml;
+        }
+      } catch (err) {
+        console.warn("Gagal memuat logo Drive:", err);
+      }
+    }
+
+    function checkSavedSession() {
+      const savedUser = sessionStorage.getItem("sakhaAdminUser");
+      if (savedUser) {
+        const user = JSON.parse(savedUser);
+        showDashboard(user);
+      }
+    }
+
+    // Proses Login Membaca Sheet "Admin" (Kolom A Email, Kolom B Username, Kolom C Password, Kolom G Status = AKTIF)
+    async function handleLogin(e) {
+      e.preventDefault();
+      const identity = document.getElementById("loginIdentity").value.trim();
+      const password = document.getElementById("loginPassword").value.trim();
+      const errorBox = document.getElementById("loginError");
+      const btnSubmit = document.getElementById("btnLoginSubmit");
+
+      errorBox.style.display = "none";
+
+      if (!SCRIPT_URL || SCRIPT_URL.includes("MASUKKAN_URL")) {
+        errorBox.textContent = "Harap isi SCRIPT_URL dengan URL Web App Google Apps Script Anda terlebih dahulu.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "Memverifikasi Akun...";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "login",
+            identity: identity,
+            password: password
+          })
+        });
+        const json = await res.json();
+
+        if (json.success) {
+          sessionStorage.setItem("sakhaAdminUser", JSON.stringify(json.user));
+          showDashboard(json.user);
+        } else {
+          errorBox.textContent = json.message || "Login gagal.";
+          errorBox.style.display = "block";
+        }
+      } catch (err) {
+        errorBox.textContent = "Terjadi kesalahan koneksi ke server Apps Script.";
+        errorBox.style.display = "block";
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = "Masuk ke Dashboard";
+      }
+    }
+
+    function showDashboard(user) {
+      document.getElementById("loginSection").style.display = "none";
+      document.getElementById("appSection").style.display = "block";
+      document.getElementById("loggedUserName").textContent = user.username || user.email || "Admin";
+      refreshAllData();
+    }
+
+    function handleLogout() {
+      sessionStorage.removeItem("sakhaAdminUser");
+      document.getElementById("appSection").style.display = "none";
+      document.getElementById("loginSection").style.display = "flex";
+      document.getElementById("loginPassword").value = "";
+    }
+
+    function refreshAllData() {
+      loadOrderStatusSummary();
+      loadSheetData(currentSheet);
+    }
+
+    // Memuat Jumlah Status Pesanan dari Sheet "Pesanan" Kolom W
+    async function loadOrderStatusSummary() {
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getDashboardData`);
+        const json = await res.json();
+        if (json.success && json.counts) {
+          document.getElementById("countMenunggu").textContent = json.counts.menungguKonfirmasi;
+          document.getElementById("countProses").textContent = json.counts.proses;
+          document.getElementById("countDikirim").textContent = json.counts.sedangDikirim;
+          document.getElementById("countSelesai").textContent = json.counts.selesai;
+        }
+      } catch (err) {
+        console.error("Gagal memuat ringkasan pesanan:", err);
+      }
+    }
+
+    // Navigasi Menu Kiri Vertikal
+    function selectMenu(btnElement) {
+      document.querySelectorAll(".menu-item").forEach(el => el.classList.remove("active"));
+      btnElement.classList.add("active");
+
+      const sheetName = btnElement.getAttribute("data-sheet");
+      const menuTitle = btnElement.getAttribute("data-title");
+
+      currentSheet = sheetName;
+      document.getElementById("activeMenuTitle").textContent = menuTitle;
+      document.getElementById("activeSheetSubtitle").textContent = `Sumber data: Sheet "${sheetName}"`;
+      document.getElementById("searchInput").value = "";
+
+      loadSheetData(sheetName);
+    }
+
+    // Memuat Data Tabel dari Sheet Terpilih
+    async function loadSheetData(sheetName) {
+      const loadingEl = document.getElementById("tableLoading");
+      const emptyEl = document.getElementById("tableEmpty");
+      const wrapperEl = document.getElementById("tableWrapper");
+
+      loadingEl.style.display = "block";
+      emptyEl.style.display = "none";
+      wrapperEl.style.display = "none";
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getSheetData&sheet=${encodeURIComponent(sheetName)}`);
+        const json = await res.json();
+
+        loadingEl.style.display = "none";
+
+        if (!json.success) {
+          emptyEl.textContent = json.message || "Gagal memuat data.";
+          emptyEl.style.display = "block";
+          return;
+        }
+
+        currentHeaders = json.headers || [];
+        currentRows = json.rows || [];
+
+        if (currentHeaders.length === 0) {
+          emptyEl.textContent = `Sheet "${sheetName}" belum memiliki header kolom.`;
+          emptyEl.style.display = "block";
+          return;
+        }
+
+        renderTable(currentHeaders, currentRows);
+        wrapperEl.style.display = "block";
+      } catch (err) {
+        loadingEl.style.display = "none";
+        emptyEl.textContent = "Gagal terhubung ke Google Spreadsheet.";
+        emptyEl.style.display = "block";
+      }
+    }
+
+    function renderTable(headers, rows) {
+      const thead = document.getElementById("tableHead");
+      const tbody = document.getElementById("tableBody");
+
+      let headHtml = "<tr><th>Aksi</th>";
+      headers.forEach(h => {
+        headHtml += `<th>${escapeHtml(h)}</th>`;
+      });
+      headHtml += "</tr>";
+      thead.innerHTML = headHtml;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada baris data. Klik "+ Tambah Data" untuk mengisi.</td></tr>`;
+        return;
+      }
+
+      let bodyHtml = "";
+      rows.forEach((rowObj, idx) => {
+        bodyHtml += `<tr>`;
+        bodyHtml += `<td><button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button></td>`;
+        for (let c = 0; c < headers.length; c++) {
+          const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
+          bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
+        }
+        bodyHtml += `</tr>`;
+      });
+      tbody.innerHTML = bodyHtml;
+    }
+
+    // Kotak Cari Real-Time
+    function filterTable() {
+      const keyword = document.getElementById("searchInput").value.toLowerCase();
+      const trs = document.querySelectorAll("#tableBody tr");
+      trs.forEach(tr => {
+        const text = tr.textContent.toLowerCase();
+        tr.style.display = text.includes(keyword) ? "" : "none";
+      });
+    }
+
+    // Membuka Form Input / Edit Vertikal Modern
+    function openFormModal(rowArrayIndex) {
+      const modal = document.getElementById("formModal");
+      const container = document.getElementById("modalFieldsContainer");
+      const modalTitle = document.getElementById("modalTitle");
+
+      container.innerHTML = "";
+      let existingValues = [];
+
+      if (rowArrayIndex !== null && currentRows[rowArrayIndex]) {
+        editingRowIndex = currentRows[rowArrayIndex].rowIndex;
+        existingValues = currentRows[rowArrayIndex].data;
+        modalTitle.textContent = `Edit Data - ${currentSheet} (Baris ${editingRowIndex})`;
+      } else {
+        editingRowIndex = null;
+        modalTitle.textContent = `Tambah Data Baru - ${currentSheet}`;
+      }
+
+      currentHeaders.forEach((headerName, colIdx) => {
+        const val = existingValues[colIdx] !== undefined ? existingValues[colIdx] : "";
+        const fieldDiv = document.createElement("div");
+        fieldDiv.className = "vertical-field";
+
+        const label = document.createElement("label");
+        label.textContent = headerName || `Kolom ${colIdx + 1}`;
+        fieldDiv.appendChild(label);
+
+        // Jika di sheet Pesanan kolom W (index 22) atau header bernama Status Pesanan, sediakan pilihan dropdown
+        if (currentSheet === "Pesanan" && (colIdx === 22 || headerName.toLowerCase().includes("status pesanan"))) {
+          const select = document.createElement("select");
+          select.name = `col_${colIdx}`;
+          const options = ["Menunggu Konfirmasi", "Proses", "Sedang Dikirim", "Selesai"];
+          if (val && !options.some(o => o.toLowerCase() === val.toLowerCase())) {
+            options.unshift(val);
+          }
+          options.forEach(optText => {
+            const opt = document.createElement("option");
+            opt.value = optText;
+            opt.textContent = optText;
+            if (optText.toLowerCase() === val.toLowerCase()) opt.selected = true;
+            select.appendChild(opt);
+          });
+          fieldDiv.appendChild(select);
+        } else {
+          const input = document.createElement("input");
+          input.type = "text";
+          input.name = `col_${colIdx}`;
+          input.value = val;
+          input.placeholder = `Masukkan ${headerName || "nilai"}...`;
+          fieldDiv.appendChild(input);
+        }
+
+        container.appendChild(fieldDiv);
+      });
+
+      modal.style.display = "flex";
+    }
+
+    function closeFormModal() {
+      document.getElementById("formModal").style.display = "none";
+    }
+
+    // Menyimpan Data Input / Edit ke Google Spreadsheet
+    async function submitRowForm(e) {
+      e.preventDefault();
+      const btnSave = document.getElementById("btnSaveRow");
+      btnSave.disabled = true;
+      btnSave.textContent = "Menyimpan...";
+
+      const rowValues = [];
+      for (let i = 0; i < currentHeaders.length; i++) {
+        const el = document.querySelector(`[name="col_${i}"]`);
+        rowValues.push(el ? el.value : "");
+      }
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "saveRow",
+            sheet: currentSheet,
+            rowIndex: editingRowIndex,
+            values: rowValues
+          })
+        });
+        const json = await res.json();
+
+        if (json.success) {
+          closeFormModal();
+          refreshAllData();
+        } else {
+          alert(json.message || "Gagal menyimpan data.");
+        }
+      } catch (err) {
+        alert("Terjadi kesalahan saat menyimpan ke Spreadsheet.");
+      } finally {
+        btnSave.disabled = false;
+        btnSave.textContent = "Simpan Data";
+      }
+    }
+
+    function escapeHtml(text) {
+      const str = String(text || "");
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
