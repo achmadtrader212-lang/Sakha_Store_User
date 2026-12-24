@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Admin - Sakha Store</title>
+  <!-- Library untuk Export Excel (.xlsx) dan PDF -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -128,11 +132,11 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 11px 18px;
+      gap: 6px;
+      padding: 10px 16px;
       border: none;
       border-radius: 8px;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s;
@@ -155,6 +159,8 @@
     .btn-full {
       width: 100%;
       margin-top: 8px;
+      padding: 12px;
+      font-size: 14px;
     }
 
     .alert-error {
@@ -184,7 +190,7 @@
     .sidebar {
       width: var(--sidebar-width);
       background-color: #ffffff;
-      border-right: 2px solid #cbd5e1; /* Pembatas garis vertikal di kanan */
+      border-right: 2px solid #cbd5e1;
       display: flex;
       flex-direction: column;
       flex-shrink: 0;
@@ -352,8 +358,6 @@
       background: #ffffff;
       border: 1px solid var(--border-color);
       color: var(--text-dark);
-      padding: 9px 14px;
-      font-size: 13px;
     }
 
     .btn-refresh:hover {
@@ -440,20 +444,16 @@
     .panel-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .search-box {
-      position: relative;
-    }
-
     .search-box input {
-      padding: 10px 14px;
+      padding: 9px 14px;
       border: 1.5px solid var(--border-color);
       border-radius: 8px;
       font-size: 13px;
-      width: 260px;
+      width: 240px;
     }
 
     .search-box input:focus {
@@ -461,13 +461,31 @@
       border-color: var(--primary);
     }
 
+    .btn-excel {
+      background-color: #15803d;
+      color: #ffffff;
+    }
+
+    .btn-excel:hover {
+      background-color: #166534;
+    }
+
+    .btn-pdf {
+      background-color: #b91c1c;
+      color: #ffffff;
+    }
+
+    .btn-pdf:hover {
+      background-color: #991b1b;
+    }
+
     .btn-add {
-      background-color: var(--success);
+      background-color: var(--primary);
       color: #ffffff;
     }
 
     .btn-add:hover {
-      background-color: #059669;
+      background-color: var(--primary-hover);
     }
 
     /* Table Styles */
@@ -496,7 +514,7 @@
     }
 
     tbody td {
-      padding: 11px 14px;
+      padding: 10px 14px;
       border-bottom: 1px solid #e2e8f0;
       color: #334155;
       white-space: nowrap;
@@ -509,11 +527,16 @@
       background-color: #f8fafc;
     }
 
+    .action-cell {
+      display: flex;
+      gap: 6px;
+    }
+
     .btn-edit-row {
       background: #eff6ff;
       color: var(--primary);
       border: 1px solid #bfdbfe;
-      padding: 6px 12px;
+      padding: 5px 10px;
       border-radius: 6px;
       font-size: 12px;
       font-weight: 600;
@@ -522,6 +545,22 @@
 
     .btn-edit-row:hover {
       background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-delete-row {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-delete-row:hover {
+      background: #dc2626;
       color: #ffffff;
     }
 
@@ -602,6 +641,27 @@
       color: #334155;
       text-transform: uppercase;
       letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .badge-readonly {
+      font-size: 10px;
+      background: #e2e8f0;
+      color: #475569;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .badge-auto {
+      font-size: 10px;
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
     }
 
     .vertical-field input, .vertical-field select, .vertical-field textarea {
@@ -613,7 +673,14 @@
       color: var(--text-dark);
     }
 
-    .vertical-field input:focus, .vertical-field select:focus {
+    .vertical-field input[readonly] {
+      background-color: #f1f5f9;
+      color: #64748b;
+      cursor: not-allowed;
+      border-color: #e2e8f0;
+    }
+
+    .vertical-field input:focus:not([readonly]), .vertical-field select:focus {
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
@@ -769,6 +836,8 @@
               <div class="search-box">
                 <input type="text" id="searchInput" placeholder="Cari data pada tabel..." onkeyup="filterTable()">
               </div>
+              <button class="btn btn-excel" onclick="exportToExcel()">Export Excel</button>
+              <button class="btn btn-pdf" onclick="exportToPDF()">Export PDF</button>
               <button class="btn btn-add" onclick="openFormModal(null)">+ Tambah Data</button>
             </div>
           </div>
@@ -809,21 +878,43 @@
   <script>
     // =========================================================================
     // KONFIGURASI URL WEB APP GOOGLE APPS SCRIPT ANDA
-    // Ganti URL di bawah ini dengan URL hasil Deploy Apps Script (Web App)
     // =========================================================================
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzwhaUmEXL9qGIUHXe4IU9pSp8btwa_xX3mHewm2B0G9WadASJtHAYF88gVA9Fo0YKF/exec";
 
+    // =========================================================================
+    // KONFIGURASI KOLOM READ-ONLY (DIKUNCI) SAAT EDIT PER SHEET
+    // Index kolom dimulai dari 0 (0 = Kolom A, 1 = Kolom B, 2 = Kolom C, dst.)
+    // =========================================================================
+    const READONLY_COLUMNS_BY_SHEET = {
+      "Database": [0],       // Kolom A (ID/Kode Barang) dikunci saat edit
+      "In": [0],             // Kolom A (ID Barang Masuk) dikunci saat edit
+      "Pesanan": [0, 1],     // Kolom A (ID Pesanan) & Kolom B (Tgl/User) dikunci saat edit
+      "Out": [0],            // Kolom A (ID Barang Keluar) dikunci saat edit
+      "Ongkir": [0],         // Kolom A (ID Ongkir) dikunci saat edit
+      "User": [0, 1]         // Kolom A & B (ID/Email Pembeli) dikunci saat edit
+    };
+
+    const SHEET_ID_PREFIX = {
+      "Database": "PRD-",
+      "In": "IN-",
+      "Pesanan": "ORD-",
+      "Out": "OUT-",
+      "Ongkir": "ONG-",
+      "User": "USR-"
+    };
+
     let currentSheet = "Database";
+    let currentMenuTitle = "DataBase Barang";
     let currentHeaders = [];
     let currentRows = [];
     let editingRowIndex = null;
+    let currentAdminUser = null;
 
     window.addEventListener("DOMContentLoaded", () => {
       loadLogoFromDrive();
       checkSavedSession();
     });
 
-    // Memuat Logo dari Google Drive Folder ID: 19eknElU9eBmLiuPI5isHRmkvww9PNXFg
     async function loadLogoFromDrive() {
       if (!SCRIPT_URL || SCRIPT_URL.includes("19eknElU9eBmLiuPI5isHRmkvww9PNXFg")) return;
       try {
@@ -842,12 +933,11 @@
     function checkSavedSession() {
       const savedUser = sessionStorage.getItem("sakhaAdminUser");
       if (savedUser) {
-        const user = JSON.parse(savedUser);
-        showDashboard(user);
+        currentAdminUser = JSON.parse(savedUser);
+        showDashboard(currentAdminUser);
       }
     }
 
-    // Proses Login Membaca Sheet "Admin" (Kolom A Email, Kolom B Username, Kolom C Password, Kolom G Status = AKTIF)
     async function handleLogin(e) {
       e.preventDefault();
       const identity = document.getElementById("loginIdentity").value.trim();
@@ -878,6 +968,7 @@
         const json = await res.json();
 
         if (json.success) {
+          currentAdminUser = json.user;
           sessionStorage.setItem("sakhaAdminUser", JSON.stringify(json.user));
           showDashboard(json.user);
         } else {
@@ -902,6 +993,7 @@
 
     function handleLogout() {
       sessionStorage.removeItem("sakhaAdminUser");
+      currentAdminUser = null;
       document.getElementById("appSection").style.display = "none";
       document.getElementById("loginSection").style.display = "flex";
       document.getElementById("loginPassword").value = "";
@@ -912,7 +1004,6 @@
       loadSheetData(currentSheet);
     }
 
-    // Memuat Jumlah Status Pesanan dari Sheet "Pesanan" Kolom W
     async function loadOrderStatusSummary() {
       try {
         const res = await fetch(`${SCRIPT_URL}?action=getDashboardData`);
@@ -928,23 +1019,20 @@
       }
     }
 
-    // Navigasi Menu Kiri Vertikal
     function selectMenu(btnElement) {
       document.querySelectorAll(".menu-item").forEach(el => el.classList.remove("active"));
       btnElement.classList.add("active");
 
-      const sheetName = btnElement.getAttribute("data-sheet");
-      const menuTitle = btnElement.getAttribute("data-title");
+      currentSheet = btnElement.getAttribute("data-sheet");
+      currentMenuTitle = btnElement.getAttribute("data-title");
 
-      currentSheet = sheetName;
-      document.getElementById("activeMenuTitle").textContent = menuTitle;
-      document.getElementById("activeSheetSubtitle").textContent = `Sumber data: Sheet "${sheetName}"`;
+      document.getElementById("activeMenuTitle").textContent = currentMenuTitle;
+      document.getElementById("activeSheetSubtitle").textContent = `Sumber data: Sheet "${currentSheet}"`;
       document.getElementById("searchInput").value = "";
 
-      loadSheetData(sheetName);
+      loadSheetData(currentSheet);
     }
 
-    // Memuat Data Tabel dari Sheet Terpilih
     async function loadSheetData(sheetName) {
       const loadingEl = document.getElementById("tableLoading");
       const emptyEl = document.getElementById("tableEmpty");
@@ -1003,7 +1091,12 @@
       let bodyHtml = "";
       rows.forEach((rowObj, idx) => {
         bodyHtml += `<tr>`;
-        bodyHtml += `<td><button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button></td>`;
+        bodyHtml += `<td>
+          <div class="action-cell">
+            <button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button>
+            <button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button>
+          </div>
+        </td>`;
         for (let c = 0; c < headers.length; c++) {
           const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
           bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
@@ -1013,7 +1106,6 @@
       tbody.innerHTML = bodyHtml;
     }
 
-    // Kotak Cari Real-Time
     function filterTable() {
       const keyword = document.getElementById("searchInput").value.toLowerCase();
       const trs = document.querySelectorAll("#tableBody tr");
@@ -1023,7 +1115,27 @@
       });
     }
 
-    // Membuka Form Input / Edit Vertikal Modern
+    function getClientTimestamp() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    function getNextClientPreviewId() {
+      const prefix = SHEET_ID_PREFIX[currentSheet] || "ID-";
+      let maxNum = 0;
+      currentRows.forEach(r => {
+        const val = String(r.data[0] || "");
+        const match = val.match(/(\d+)$/);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (num > maxNum) maxNum = num;
+        }
+      });
+      return prefix + String(maxNum + 1).padStart(4, "0");
+    }
+
+    // Membuka Form Input / Edit Vertikal Modern dengan Auto-Fill & Read-Only
     function openFormModal(rowArrayIndex) {
       const modal = document.getElementById("formModal");
       const container = document.getElementById("modalFieldsContainer");
@@ -1031,27 +1143,73 @@
 
       container.innerHTML = "";
       let existingValues = [];
+      const isEditMode = (rowArrayIndex !== null && currentRows[rowArrayIndex]);
 
-      if (rowArrayIndex !== null && currentRows[rowArrayIndex]) {
+      if (isEditMode) {
         editingRowIndex = currentRows[rowArrayIndex].rowIndex;
         existingValues = currentRows[rowArrayIndex].data;
-        modalTitle.textContent = `Edit Data - ${currentSheet} (Baris ${editingRowIndex})`;
+        modalTitle.textContent = `Edit Data - ${currentMenuTitle} (Baris ${editingRowIndex})`;
       } else {
         editingRowIndex = null;
-        modalTitle.textContent = `Tambah Data Baru - ${currentSheet}`;
+        modalTitle.textContent = `Tambah Data Baru - ${currentMenuTitle}`;
       }
 
+      const lockedCols = READONLY_COLUMNS_BY_SHEET[currentSheet] || [0];
+      const nowStr = getClientTimestamp();
+      const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+
       currentHeaders.forEach((headerName, colIdx) => {
-        const val = existingValues[colIdx] !== undefined ? existingValues[colIdx] : "";
+        const hLower = String(headerName || "").trim().toLowerCase();
+        let val = existingValues[colIdx] !== undefined ? existingValues[colIdx] : "";
+        let isReadOnly = false;
+        let badgeHtml = "";
+
+        // Logika Auto-Fill & Read-Only
+        const isAutoIdCol = (colIdx === 0);
+        const isDateInputCol = (hLower.includes("tanggal input") || hLower.includes("tgl input") || hLower.includes("created") || (hLower === "tanggal" && !isEditMode));
+        const isDateUpdateCol = (hLower.includes("update") || hLower.includes("diubah") || hLower.includes("modified"));
+        const isAdminCol = (hLower === "admin" || hLower === "operator" || hLower.includes("user update"));
+
+        if (!isEditMode) {
+          // Mode Tambah Data Baru
+          if (isAutoIdCol) {
+            val = getNextClientPreviewId();
+            isReadOnly = true;
+            badgeHtml = `<span class="badge-auto">ID OTOMATIS</span>`;
+          } else if (isDateInputCol || isDateUpdateCol) {
+            val = nowStr;
+            isReadOnly = true;
+            badgeHtml = `<span class="badge-auto">TANGGAL OTOMATIS</span>`;
+          } else if (isAdminCol) {
+            val = adminName;
+            isReadOnly = true;
+            badgeHtml = `<span class="badge-auto">ADMIN OTOMATIS</span>`;
+          }
+        } else {
+          // Mode Edit Data
+          if (isDateUpdateCol) {
+            val = nowStr;
+            isReadOnly = true;
+            badgeHtml = `<span class="badge-auto">AUTO UPDATE</span>`;
+          } else if (isAdminCol) {
+            val = adminName;
+            isReadOnly = true;
+            badgeHtml = `<span class="badge-auto">AUTO ADMIN</span>`;
+          } else if (lockedCols.indexOf(colIdx) !== -1 || isDateInputCol) {
+            isReadOnly = true;
+            badgeHtml = `<span class="badge-readonly">DIKUNCI (READ-ONLY)</span>`;
+          }
+        }
+
         const fieldDiv = document.createElement("div");
         fieldDiv.className = "vertical-field";
 
         const label = document.createElement("label");
-        label.textContent = headerName || `Kolom ${colIdx + 1}`;
+        label.innerHTML = `<span>${escapeHtml(headerName || `Kolom ${colIdx + 1}`)}</span> ${badgeHtml}`;
         fieldDiv.appendChild(label);
 
-        // Jika di sheet Pesanan kolom W (index 22) atau header bernama Status Pesanan, sediakan pilihan dropdown
-        if (currentSheet === "Pesanan" && (colIdx === 22 || headerName.toLowerCase().includes("status pesanan"))) {
+        // Dropdown khusus untuk Kolom W (Status Pesanan) di sheet Pesanan
+        if (currentSheet === "Pesanan" && (colIdx === 22 || hLower.includes("status pesanan")) && !isReadOnly) {
           const select = document.createElement("select");
           select.name = `col_${colIdx}`;
           const options = ["Menunggu Konfirmasi", "Proses", "Sedang Dikirim", "Selesai"];
@@ -1071,7 +1229,11 @@
           input.type = "text";
           input.name = `col_${colIdx}`;
           input.value = val;
-          input.placeholder = `Masukkan ${headerName || "nilai"}...`;
+          if (isReadOnly) {
+            input.readOnly = true;
+          } else {
+            input.placeholder = `Masukkan ${headerName || "nilai"}...`;
+          }
           fieldDiv.appendChild(input);
         }
 
@@ -1085,7 +1247,6 @@
       document.getElementById("formModal").style.display = "none";
     }
 
-    // Menyimpan Data Input / Edit ke Google Spreadsheet
     async function submitRowForm(e) {
       e.preventDefault();
       const btnSave = document.getElementById("btnSaveRow");
@@ -1098,6 +1259,8 @@
         rowValues.push(el ? el.value : "");
       }
 
+      const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+
       try {
         const res = await fetch(SCRIPT_URL, {
           method: "POST",
@@ -1105,7 +1268,8 @@
             action: "saveRow",
             sheet: currentSheet,
             rowIndex: editingRowIndex,
-            values: rowValues
+            values: rowValues,
+            adminName: adminName
           })
         });
         const json = await res.json();
@@ -1122,6 +1286,107 @@
         btnSave.disabled = false;
         btnSave.textContent = "Simpan Data";
       }
+    }
+
+    // Hapus Baris Data dengan Konfirmasi
+    async function confirmDeleteRow(rowArrayIndex) {
+      const rowObj = currentRows[rowArrayIndex];
+      if (!rowObj) return;
+
+      const labelPreview = rowObj.data[0] ? ` (${rowObj.data[0]})` : "";
+      const isConfirmed = confirm(`Apakah Anda yakin ingin menghapus baris ke-${rowObj.rowIndex}${labelPreview} dari sheet "${currentSheet}"?
+Tindakan ini tidak dapat dibatalkan.`);
+      if (!isConfirmed) return;
+
+      document.getElementById("tableLoading").style.display = "block";
+      document.getElementById("tableWrapper").style.display = "none";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "deleteRow",
+            sheet: currentSheet,
+            rowIndex: rowObj.rowIndex
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          refreshAllData();
+        } else {
+          alert(json.message || "Gagal menghapus baris data.");
+          document.getElementById("tableLoading").style.display = "none";
+          document.getElementById("tableWrapper").style.display = "block";
+        }
+      } catch (err) {
+        alert("Terjadi kesalahan koneksi saat menghapus data.");
+        document.getElementById("tableLoading").style.display = "none";
+        document.getElementById("tableWrapper").style.display = "block";
+      }
+    }
+
+    // Ambil Data yang Sedang Tampil (Sesuai Hasil Pencarian) untuk Export
+    function getVisibleTableData() {
+      const keyword = document.getElementById("searchInput").value.toLowerCase();
+      const filteredRows = currentRows.filter(rowObj => {
+        if (!keyword) return true;
+        return rowObj.data.join(" ").toLowerCase().includes(keyword);
+      });
+      return filteredRows.map(r => r.data);
+    }
+
+    // Export Laporan ke Excel (.xlsx)
+    function exportToExcel() {
+      if (currentHeaders.length === 0) {
+        alert("Tidak ada data untuk di-export.");
+        return;
+      }
+      const rowsData = getVisibleTableData();
+      const wsData = [currentHeaders, ...rowsData];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      XLSX.utils.book_append_sheet(wb, ws, currentSheet);
+
+      const dateTag = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `SakhaStore_${currentSheet}_${dateTag}.xlsx`);
+    }
+
+    // Export Laporan ke PDF (Landscape Fit-to-Page)
+    function exportToPDF() {
+      if (currentHeaders.length === 0) {
+        alert("Tidak ada data untuk di-export.");
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const orientation = currentHeaders.length > 7 ? "l" : "p";
+      const doc = new jsPDF({ orientation: orientation, unit: "mm", format: "a4" });
+
+      doc.setFontSize(14);
+      doc.text(`Sakha Store - Laporan ${currentMenuTitle}`, 14, 15);
+      doc.setFontSize(9);
+      doc.setTextColor(100);
+      doc.text(`Sheet: ${currentSheet} | Dicetak pada: ${getClientTimestamp()}`, 14, 21);
+
+      const rowsData = getVisibleTableData();
+      doc.autoTable({
+        head: [currentHeaders],
+        body: rowsData,
+        startY: 26,
+        theme: "grid",
+        styles: {
+          fontSize: currentHeaders.length > 12 ? 6 : 8,
+          cellPadding: 2,
+          overflow: "linebreak"
+        },
+        headStyles: {
+          fillColor: [30, 58, 138],
+          textColor: 255,
+          fontStyle: "bold"
+        }
+      });
+
+      const dateTag = new Date().toISOString().slice(0, 10);
+      doc.save(`SakhaStore_${currentSheet}_${dateTag}.pdf`);
     }
 
     function escapeHtml(text) {
