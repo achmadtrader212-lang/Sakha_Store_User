@@ -811,7 +811,7 @@
     // KONFIGURASI URL WEB APP GOOGLE APPS SCRIPT ANDA
     // Ganti URL di bawah ini dengan URL hasil Deploy Apps Script (Web App)
     // =========================================================================
-    const SCRIPT_URL = "MASUKKAN_URL_WEB_APP_APPS_SCRIPT_ANDA_DISINI";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzwhaUmEXL9qGIUHXe4IU9pSp8btwa_xX3mHewm2B0G9WadASJtHAYF88gVA9Fo0YKF/exec";
 
     let currentSheet = "Database";
     let currentHeaders = [];
@@ -825,7 +825,7 @@
 
     // Memuat Logo dari Google Drive Folder ID: 19eknElU9eBmLiuPI5isHRmkvww9PNXFg
     async function loadLogoFromDrive() {
-      if (!SCRIPT_URL || SCRIPT_URL.includes("https://script.google.com/macros/s/AKfycbzwhaUmEXL9qGIUHXe4IU9pSp8btwa_xX3mHewm2B0G9WadASJtHAYF88gVA9Fo0YKF/exec")) return;
+      if (!SCRIPT_URL || SCRIPT_URL.includes("19eknElU9eBmLiuPI5isHRmkvww9PNXFg")) return;
       try {
         const res = await fetch(`${SCRIPT_URL}?action=getLogo`);
         const json = await res.json();
