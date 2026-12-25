@@ -1126,7 +1126,7 @@ width: 100%;
       "Pesanan": [],
       "Out": [],
       "Ongkir": [],
-      "User": [0, 1]
+      "User": []
     };
 
     const SHEET_ID_PREFIX = {
@@ -1286,10 +1286,24 @@ width: 100%;
       return 6;
     }
 
+    // Cari kolom pesanan berdasarkan nama header agar tidak bergantung pada urutan kolom Sheet.
+    function getOrderColumnIndexes(headers = pesananHeadersCache) {
+      const normalized = (headers || []).map(h => String(h || "").trim().toLowerCase());
+      const find = (patterns, fallback) => {
+        const idx = normalized.findIndex(h => patterns.some(p => h === p || h.includes(p)));
+        return idx >= 0 ? idx : fallback;
+      };
+      return {
+        order: find(["nomor pesanan", "no pesanan", "order number", "invoice", "nomor invoice"], 0),
+        status: find(["status pesanan", "status order", "status"], 22)
+      };
+    }
+
     function sortOrdersByPriority(rows) {
       return [...rows].sort((a, b) => {
-        const pA = getStatusPriority(a.data[22]);
-        const pB = getStatusPriority(b.data[22]);
+        const statusIdx = getOrderColumnIndexes().status;
+        const pA = getStatusPriority(a.data[statusIdx]);
+        const pB = getStatusPriority(b.data[statusIdx]);
         if (pA !== pB) return pA - pB;
         return b.rowIndex - a.rowIndex;
       });
@@ -1326,8 +1340,9 @@ width: 100%;
       const tbody = document.getElementById("detailPanelBody");
 
       const target = statusLabel.toLowerCase();
+      const { order: orderIdx, status: statusIdx } = getOrderColumnIndexes();
       const filtered = pesananRowsCache.filter(r =>
-        String(r.data[22] || "").trim().toLowerCase() === target
+        String(r.data[statusIdx] || "").trim().toLowerCase() === target
       );
 
       titleEl.textContent = `Rincian Pesanan: ${statusLabel}`;
@@ -1336,12 +1351,12 @@ width: 100%;
       const headers = pesananHeadersCache;
       const otherCols = [];
       for (let c = 0; c < headers.length; c++) {
-        if (c !== 0 && c !== 22) otherCols.push(c);
+        if (c !== orderIdx && c !== statusIdx) otherCols.push(c);
       }
 
       let headHtml = `<tr>
-        <th>${escapeHtml(headers[22] || "Status Pesanan")}</th>
-        <th>${escapeHtml(headers[0] || "Nomor Pesanan")}</th>`;
+        <th>${escapeHtml(headers[statusIdx] || "Status Pesanan")}</th>
+        <th>${escapeHtml(headers[orderIdx] || "Nomor Pesanan")}</th>`;
       otherCols.forEach(c => {
         headHtml += `<th>${escapeHtml(headers[c])}</th>`;
       });
@@ -1353,8 +1368,8 @@ width: 100%;
       } else {
         let bodyHtml = "";
         filtered.forEach(rowObj => {
-          const statusVal = rowObj.data[22] || "";
-          const orderNoVal = rowObj.data[0] || `BARIS-${rowObj.rowIndex}`;
+          const statusVal = rowObj.data[statusIdx] || "";
+          const orderNoVal = rowObj.data[orderIdx] || `BARIS-${rowObj.rowIndex}`;
           bodyHtml += `<tr>
             <td>${getStatusBadgeHtml(statusVal)}</td>
             <td>
@@ -1428,11 +1443,12 @@ function renderTable(headers, rows) {
 const thead = document.getElementById("tableHead");
 const tbody = document.getElementById("tableBody");
 if (currentSheet === "Pesanan") {
+const { order: orderIdx, status: statusIdx } = getOrderColumnIndexes(headers);
 const otherCols = [];
 for (let c = 0; c < headers.length; c++) {
-if (c !== 0 && c !== 22) otherCols.push(c);
+if (c !== orderIdx && c !== statusIdx) otherCols.push(c);
 }
-      let headHtml = `<tr><th>${escapeHtml(headers[22] || "Status Pesanan")}</th><th>${escapeHtml(headers[0] || "Nomor Pesanan")}</th>`;
+      let headHtml = `<tr><th>${escapeHtml(headers[statusIdx] || "Status Pesanan")}</th><th>${escapeHtml(headers[orderIdx] || "Nomor Pesanan")}</th>`;
 otherCols.forEach(c => {
         headHtml += `<th>${escapeHtml(headers[c])}</th>`;
 });
@@ -1444,8 +1460,8 @@ return;
 }
 let bodyHtml = "";
 rows.forEach((rowObj, idx) => {
-const statusVal = rowObj.data[22] || "";
-        const orderNoVal = rowObj.data[0] || `BARIS-${rowObj.rowIndex}`;
+const statusVal = rowObj.data[statusIdx] || "";
+        const orderNoVal = rowObj.data[orderIdx] || `BARIS-${rowObj.rowIndex}`;
 const isPriority = String(statusVal).trim().toLowerCase() === "menunggu konfirmasi";
         bodyHtml += `<tr class="${isPriority ? "priority-row" : ""}">`;
         bodyHtml += `<td>${getStatusBadgeHtml(statusVal)}</td>`;
@@ -1500,8 +1516,9 @@ alert("Data pesanan tidak ditemukan.");
 return;
 }
 activeSelectedOrderRow = rowObj;
-    const orderNo = rowObj.data[0] || `BARIS-${rowObj.rowIndex}`;
-const currentStatusRaw = String(rowObj.data[22] || "Menunggu Konfirmasi").trim();
+    const { order: orderIdx, status: statusIdx } = getOrderColumnIndexes(pesananHeadersCache);
+    const orderNo = rowObj.data[orderIdx] || `BARIS-${rowObj.rowIndex}`;
+const currentStatusRaw = String(rowObj.data[statusIdx] || "Menunggu Konfirmasi").trim();
 const currentStatus = currentStatusRaw.toLowerCase();
     document.getElementById("txModalTitle").textContent = `Detail Transaksi • ${orderNo}`;
 const kvList = document.getElementById("txKeyValueList");
@@ -1515,7 +1532,7 @@ if (val && val !== "-") fileHint = String(val).trim();
 }
 const rowDiv = document.createElement("div");
 rowDiv.className = "tx-kv-row";
-      rowDiv.innerHTML = `<span class="tx-kv-key">${escapeHtml(hName || `Kolom ${cIdx + 1}`)}</span><span class="tx-kv-val">${cIdx === 22 ? getStatusBadgeHtml(val) : escapeHtml(val)}</span>`;
+      rowDiv.innerHTML = `<span class="tx-kv-key">${escapeHtml(hName || `Kolom ${cIdx + 1}`)}</span><span class="tx-kv-val">${cIdx === statusIdx ? getStatusBadgeHtml(val) : escapeHtml(val)}</span>`;
 kvList.appendChild(rowDiv);
 });
 const proofBox = document.getElementById("txProofContainer");
