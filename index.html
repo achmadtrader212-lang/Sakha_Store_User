@@ -1289,6 +1289,69 @@ tbody tr.clickable-db-row:hover {
         <h3>+ Tambah Produk Baru ke DataBase</h3>
         <button class="btn-close" onclick="closeAddDatabaseModal()">&times;</button>
       </div>
+        <!-- ================= MODAL TAMBAH BARANG MASUK (SHEET IN) ================= -->
+  <div class="modal-overlay" id="addInModal">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h3>+ Tambah Barang Masuk (Sheet "In")</h3>
+        <button class="btn-close" onclick="closeAddInModal()">&times;</button>
+      </div>
+      <form id="addInForm" onsubmit="submitAddInProduct(event)">
+        <div class="modal-body">
+          <!-- Kotak Pencarian Bebas dari Sheet Database -->
+          <div class="tx-info-card" style="background: #eff6ff; border-color: #bfdbfe;">
+            <div class="vertical-field">
+              <label for="inSearchProductInput">Cari Barang dari DataBase (Barcode / Nama / Merek / Article)</label>
+              <input type="text" id="inSearchProductInput" placeholder="Ketik kata kunci untuk mencari produk..." onkeyup="filterInProductDropdown()">
+              <select id="inSelectProductDropdown" size="4" style="margin-top: 8px; height: 110px; cursor: pointer;" onchange="onSelectInProduct()">
+                <option value="">-- Memuat daftar barang dari Database... --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="add-db-layout">
+            <!-- Kolom Kiri: Detail Barang Viewer (Kolom C-K kecuali L/Harga Beli, dan M-R) -->
+            <div class="tx-info-card">
+              <div class="tx-info-title">Detail Barang (Viewer / Hanya Baca)</div>
+              <div class="tx-kv-list" id="inProductViewerList" style="max-height: 330px;">
+                <div style="text-align:center; color:#64748b; padding:20px; font-size:13px;">
+                  Pilih salah satu barang di atas untuk melihat detailnya.
+                </div>
+              </div>
+            </div>
+
+            <!-- Kolom Kanan: Input Qty Masuk & Kalkulasi Stok Baru -->
+            <div class="tx-info-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div class="tx-info-title">Input Jumlah Barang Masuk</div>
+
+                <div class="vertical-field" style="margin-bottom: 14px;">
+                  <label for="inQtyMasukInput">Jumlah Barang Masuk (Qty) <span style="color:#dc2626;">*ANGKA</span></label>
+                  <input type="text" id="inQtyMasukInput" inputmode="numeric" placeholder="0" oninput="onInQtyInput(this)" required>
+                </div>
+
+                <div class="vertical-field" style="background:#f0fdf4; padding:12px; border-radius:10px; border:1px solid #bbf7d0;">
+                  <label for="inNewStockDisplay">Jumlah Stock Baru (Qty) <span class="badge-auto">STOK LAMA + MASUK</span></label>
+                  <input type="text" id="inNewStockDisplay" readonly value="0" style="font-size:18px; font-weight:800; color:#15803d; background:#ffffff;">
+                </div>
+              </div>
+
+              <div style="margin-top:16px; font-size:11px; color:#475569; background:#ffffff; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
+                <strong>Info Otomatis Saat Diproses:</strong><br>
+                • Nomor PB: <strong>PB-yyyymmdd-hhmm</strong><br>
+                • Status Awal: <strong>PROSES</strong><br>
+                • User Input: <strong id="inUserPreview">-</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-cancel" onclick="closeAddInModal()">Batal</button>
+          <button type="submit" id="btnSubmitAddIn" class="btn btn-primary">Proses Barang Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
       <form id="addDatabaseForm" onsubmit="submitAddDatabaseProduct(event)">
         <div class="modal-body">
           <div class="add-db-layout">
@@ -2266,7 +2329,173 @@ pendingPhotoUploads = {};
       document.getElementById("addDatabaseModal").style.display = "none";
       addDbPendingPhotos = {};
     }
-    
+        // ================= LOGIKA BARANG MASUK (SHEET IN) =================
+    let databaseHeadersCache = [];
+    let databaseRowsCache = [];
+    let selectedInDbRow = null;
+
+    async function openAddInModal() {
+      selectedInDbRow = null;
+      document.getElementById("inSearchProductInput").value = "";
+      document.getElementById("inQtyMasukInput").value = "";
+      document.getElementById("inNewStockDisplay").value = "0";
+      document.getElementById("inProductViewerList").innerHTML =
+        `<div style="text-align:center; color:#64748b; padding:20px; font-size:13px;">Pilih salah satu barang di atas untuk melihat detailnya.</div>`;
+
+      const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+      document.getElementById("inUserPreview").textContent = adminName;
+
+      const dropdown = document.getElementById("inSelectProductDropdown");
+      dropdown.innerHTML = `<option value="">Memuat data dari sheet Database...</option>`;
+      document.getElementById("addInModal").style.display = "flex";
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getSheetData&sheet=Database`);
+        const json = await res.json();
+        if (json.success) {
+          databaseHeadersCache = json.headers || [];
+          databaseRowsCache = json.rows || [];
+          renderInProductOptions("");
+        } else {
+          dropdown.innerHTML = `<option value="">Gagal memuat data Database</option>`;
+        }
+      } catch (err) {
+        dropdown.innerHTML = `<option value="">Error koneksi saat memuat Database</option>`;
+      }
+    }
+
+    function filterInProductDropdown() {
+      const kw = document.getElementById("inSearchProductInput").value.trim().toLowerCase();
+      renderInProductOptions(kw);
+    }
+
+    function renderInProductOptions(keyword) {
+      const dropdown = document.getElementById("inSelectProductDropdown");
+      dropdown.innerHTML = "";
+
+      const filtered = databaseRowsCache.filter(rowObj => {
+        if (!keyword) return true;
+        // Cari pada kolom C (index 2) s/d R (index 17)
+        return rowObj.data.slice(2, 18).some(cell =>
+          String(cell || "").toLowerCase().includes(keyword)
+        );
+      });
+
+      if (filtered.length === 0) {
+        dropdown.innerHTML = `<option value="">Tidak ada barang yang cocok dengan pencarian.</option>`;
+        return;
+      }
+
+      filtered.forEach(rowObj => {
+        const barcode = rowObj.data[2] || "-";   // Kolom C
+        const nama = rowObj.data[4] || "-";      // Kolom E
+        const merek = rowObj.data[5] || "-";     // Kolom F
+        const article = rowObj.data[7] || "-";   // Kolom H
+        const stok = rowObj.data[17] || "0";     // Kolom R
+        const opt = document.createElement("option");
+        opt.value = rowObj.rowIndex;
+        opt.textContent = `[${barcode}] ${nama} • ${merek} (${article}) — Stok: ${stok}`;
+        dropdown.appendChild(opt);
+      });
+    }
+
+    function onSelectInProduct() {
+      const dropdown = document.getElementById("inSelectProductDropdown");
+      const targetRowIdx = Number(dropdown.value);
+      selectedInDbRow = databaseRowsCache.find(r => r.rowIndex === targetRowIdx) || null;
+
+      const viewer = document.getElementById("inProductViewerList");
+      if (!selectedInDbRow) {
+        viewer.innerHTML = `<div style="text-align:center; color:#64748b; padding:20px; font-size:13px;">Pilih barang terlebih dahulu.</div>`;
+        recalculateInNewStock();
+        return;
+      }
+
+      // Tampilkan kolom C (index 2) s/d K (index 10) [lewati L/index 11] dan M (index 12) s/d R (index 17)
+      const visibleIndexes =;
+      viewer.innerHTML = "";
+
+      visibleIndexes.forEach(cIdx => {
+        if (cIdx >= databaseHeadersCache.length) return;
+        const hName = databaseHeadersCache[cIdx] || `Kolom ${cIdx + 1}`;
+        const val = selectedInDbRow.data[cIdx] !== undefined && selectedInDbRow.data[cIdx] !== ""
+          ? selectedInDbRow.data[cIdx]
+          : "-";
+
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "tx-kv-row";
+        rowDiv.innerHTML = `<span class="tx-kv-key">${escapeHtml(hName)}</span><span class="tx-kv-val">${escapeHtml(val)}</span>`;
+        viewer.appendChild(rowDiv);
+      });
+
+      recalculateInNewStock();
+    }
+
+    function onInQtyInput(el) {
+      // Hanya izinkan angka
+      el.value = el.value.replace(/[^0-9]/g, "");
+      recalculateInNewStock();
+    }
+
+    function recalculateInNewStock() {
+      const qtyMasuk = parseInt(document.getElementById("inQtyMasukInput").value || "0", 10) || 0;
+      const oldStock = selectedInDbRow ? parseRupiahNumber(selectedInDbRow.data[17]) : 0; // Kolom R (index 17)
+      const totalNewStock = oldStock + qtyMasuk;
+      document.getElementById("inNewStockDisplay").value = totalNewStock.toLocaleString("id-ID");
+    }
+
+    async function submitAddInProduct(e) {
+      e.preventDefault();
+      if (!selectedInDbRow) {
+        alert("Silakan pilih barang dari daftar Database terlebih dahulu.");
+        return;
+      }
+
+      const qtyMasuk = parseInt(document.getElementById("inQtyMasukInput").value || "0", 10);
+      if (!qtyMasuk || qtyMasuk <= 0) {
+        alert("Jumlah Barang Masuk (Qty) harus lebih dari 0.");
+        document.getElementById("inQtyMasukInput").focus();
+        return;
+      }
+
+      const btn = document.getElementById("btnSubmitAddIn");
+      btn.disabled = true;
+      btn.textContent = "Memproses...";
+
+      const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "addBarangMasuk",
+            dbRowIndex: selectedInDbRow.rowIndex,
+            dbRowData: selectedInDbRow.data,
+            qtyIn: qtyMasuk,
+            adminName: adminName
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          closeAddInModal();
+          await refreshAllData();
+          alert(json.message || "Barang masuk berhasil dicatat.");
+        } else {
+          alert(json.message || "Gagal memproses barang masuk.");
+        }
+      } catch (err) {
+        alert("Terjadi kesalahan koneksi saat menyimpan barang masuk.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Proses Barang Masuk";
+      }
+    }
+
+    function closeAddInModal() {
+      document.getElementById("addInModal").style.display = "none";
+      selectedInDbRow = null;
+    }
+
 
 function filterTable() {
 const keyword = document.getElementById("searchInput").value.toLowerCase();
@@ -2444,6 +2673,16 @@ if (num > maxNum) maxNum = num;
 return prefix + String(maxNum + 1).padStart(4, "0");
 }
 function openFormModal(rowArrayIndex) {
+      if (currentSheet === "Database" && rowArrayIndex === null) {
+        openAddDatabaseModal();
+        return;
+      }
+      if (currentSheet === "In" && rowArrayIndex === null) {
+        openAddInModal();
+        return;
+      }
+      // ... sisa kode openFormModal tetap sama ...
+
       if (currentSheet === "Database" && rowArrayIndex === null) {
         openAddDatabaseModal();
         return;
