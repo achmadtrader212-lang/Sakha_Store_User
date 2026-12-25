@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Admin - Sakha Store</title>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://cloudflare.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -876,9 +876,9 @@ border-bottom: 2px solid #cbd5e1;
 width: 100%;
 }
 }
+  </style>
+</head>
 <body>
-
-  <!-- ================= HALAMAN LOGIN ================= -->
   <section id="loginSection">
     <div class="login-card">
       <div class="logo-wrapper" id="loginLogoBox">
@@ -891,8 +891,8 @@ width: 100%;
 
       <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="form-group">
-          Email atau Username</label>
-          
+          <label for="loginIdentity">Email atau Username</label>
+          <input type="text" id="loginIdentity" class="form-control" placeholder="Masukkan email atau username" required>
         </div>
         <div class="form-group">
           <label for="loginPassword">Password</label>
@@ -1121,11 +1121,11 @@ width: 100%;
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzwhaUmEXL9qGIUHXe4IU9pSp8btwa_xX3mHewm2B0G9WadASJtHAYF88gVA9Fo0YKF/exec";
 
     const READONLY_COLUMNS_BY_SHEET = {
-      "Database":,
-      "In":,
-      "Pesanan":,
-      "Out":,
-      "Ongkir":,
+      "Database": [],
+      "In": [],
+      "Pesanan": [],
+      "Out": [],
+      "Ongkir": [],
       "User": [0, 1]
     };
 
@@ -1173,8 +1173,17 @@ width: 100%;
     function checkSavedSession() {
       const savedUser = sessionStorage.getItem("sakhaAdminUser");
       if (savedUser) {
-        currentAdminUser = JSON.parse(savedUser);
-        showDashboard(currentAdminUser);
+        try {
+          currentAdminUser = JSON.parse(savedUser);
+          if (currentAdminUser && typeof currentAdminUser === "object") {
+            showDashboard(currentAdminUser);
+          } else {
+            sessionStorage.removeItem("sakhaAdminUser");
+          }
+        } catch (err) {
+          console.warn("Sesi tersimpan tidak valid:", err);
+          sessionStorage.removeItem("sakhaAdminUser");
+        }
       }
     }
 
@@ -1355,10 +1364,10 @@ width: 100%;
             </td>`;
           otherCols.forEach(c => {
             const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
-bodyHtml += <td title="${escapeHtml(val)}">${escapeHtml(val)}</td>;
-});
-bodyHtml += </tr>;
-});
+            bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
+          });
+          bodyHtml += `</tr>`;
+        });
 tbody.innerHTML = bodyHtml;
 }
 panel.style.display = "block";
@@ -1375,7 +1384,7 @@ btnElement.classList.add("active");
 currentSheet = btnElement.getAttribute("data-sheet");
 currentMenuTitle = btnElement.getAttribute("data-title");
 document.getElementById("activeMenuTitle").textContent = currentMenuTitle;
-document.getElementById("activeSheetSubtitle").textContent = Sumber data: Sheet "${currentSheet}";
+      document.getElementById("activeSheetSubtitle").textContent = `Sumber data: Sheet "${currentSheet}"`;
 document.getElementById("searchInput").value = "";
 loadSheetData(currentSheet);
 }
@@ -1387,7 +1396,7 @@ loadingEl.style.display = "block";
 emptyEl.style.display = "none";
 wrapperEl.style.display = "none";
 try {
-const res = await fetch(${SCRIPT_URL}?action=getSheetData&sheet=${encodeURIComponent(sheetName)});
+      const res = await fetch(`${SCRIPT_URL}?action=getSheetData&sheet=${encodeURIComponent(sheetName)}`);
 const json = await res.json();
 loadingEl.style.display = "none";
 if (!json.success) {
@@ -1403,7 +1412,7 @@ pesananHeadersCache = currentHeaders;
 pesananRowsCache = currentRows;
 }
 if (currentHeaders.length === 0) {
-emptyEl.textContent = Sheet "${sheetName}" belum memiliki header kolom.;
+        emptyEl.textContent = `Sheet "${sheetName}" belum memiliki header kolom.`;
 emptyEl.style.display = "block";
 return;
 }
@@ -1423,56 +1432,53 @@ const otherCols = [];
 for (let c = 0; c < headers.length; c++) {
 if (c !== 0 && c !== 22) otherCols.push(c);
 }
-let headHtml = `
-${escapeHtml(headers || "Status Pesanan")}
-${escapeHtml(headers || "Nomor Pesanan")}
-`;
+      let headHtml = `<tr><th>${escapeHtml(headers[22] || "Status Pesanan")}</th><th>${escapeHtml(headers[0] || "Nomor Pesanan")}</th>`;
 otherCols.forEach(c => {
-headHtml += <th>${escapeHtml(headers[c])}</th>;
+        headHtml += `<th>${escapeHtml(headers[c])}</th>`;
 });
-headHtml += <th>Aksi</th></tr>;
+      headHtml += `<th>Aksi</th></tr>`;
 thead.innerHTML = headHtml;
 if (rows.length === 0) {
-tbody.innerHTML = <tr><td colspan="${headers.length + 1}" style="text-align:center; padding:24px; color:#64748b;">Belum ada data pesanan.</td></tr>;
+        tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" style="text-align:center; padding:24px; color:#64748b;">Belum ada data pesanan.</td></tr>`;
 return;
 }
 let bodyHtml = "";
 rows.forEach((rowObj, idx) => {
 const statusVal = rowObj.data[22] || "";
-const orderNoVal = rowObj.data[0] || BARIS-${rowObj.rowIndex};
+        const orderNoVal = rowObj.data[0] || `BARIS-${rowObj.rowIndex}`;
 const isPriority = String(statusVal).trim().toLowerCase() === "menunggu konfirmasi";
-bodyHtml += <tr class="${isPriority ? "priority-row" : ""}">;
-bodyHtml += <td>${getStatusBadgeHtml(statusVal)}</td>;
-bodyHtml += <td> <button type="button" class="order-link-btn" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})" title="Klik untuk melihat detail transaksi & bukti transfer"> ${escapeHtml(orderNoVal)} </button> </td>;
+        bodyHtml += `<tr class="${isPriority ? "priority-row" : ""}">`;
+        bodyHtml += `<td>${getStatusBadgeHtml(statusVal)}</td>`;
+        bodyHtml += `<td><button type="button" class="order-link-btn" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})" title="Klik untuk melihat detail transaksi & bukti transfer">${escapeHtml(orderNoVal)}</button></td>`;
 otherCols.forEach(c => {
 const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
-bodyHtml += <td title="${escapeHtml(val)}">${escapeHtml(val)}</td>;
+          bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
 });
-bodyHtml += <td> <div class="action-cell"> <button class="btn-edit-row" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})">Proses</button> <button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button> </div> </td>;
-bodyHtml += </tr>;
+        bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})">Proses</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
+        bodyHtml += `</tr>`;
 });
 tbody.innerHTML = bodyHtml;
 return;
 }
-let headHtml = "Aksi";
+    let headHtml = `<tr><th>Aksi</th>`;
 headers.forEach(h => {
-headHtml += <th>${escapeHtml(h)}</th>;
+      headHtml += `<th>${escapeHtml(h)}</th>`;
 });
-headHtml += "";
+    headHtml += `</tr>`;
 thead.innerHTML = headHtml;
 if (rows.length === 0) {
-tbody.innerHTML = <tr><td colspan="${headers.length + 1}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada baris data. Klik "+ Tambah Data" untuk mengisi.</td></tr>;
+      tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada baris data. Klik &quot;+ Tambah Data&quot; untuk mengisi.</td></tr>`;
 return;
 }
 let bodyHtml = "";
 rows.forEach((rowObj, idx) => {
-bodyHtml += <tr>;
-bodyHtml += <td> <div class="action-cell"> <button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button> <button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button> </div> </td>;
+      bodyHtml += `<tr>`;
+      bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
 for (let c = 0; c < headers.length; c++) {
 const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
-bodyHtml += <td title="${escapeHtml(val)}">${escapeHtml(val)}</td>;
+        bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
 }
-bodyHtml += </tr>;
+      bodyHtml += `</tr>`;
 });
 tbody.innerHTML = bodyHtml;
 }
@@ -1494,10 +1500,10 @@ alert("Data pesanan tidak ditemukan.");
 return;
 }
 activeSelectedOrderRow = rowObj;
-const orderNo = rowObj.data[0] || BARIS-${rowObj.rowIndex};
+    const orderNo = rowObj.data[0] || `BARIS-${rowObj.rowIndex}`;
 const currentStatusRaw = String(rowObj.data[22] || "Menunggu Konfirmasi").trim();
 const currentStatus = currentStatusRaw.toLowerCase();
-document.getElementById("txModalTitle").textContent = Detail Transaksi • ${orderNo};
+    document.getElementById("txModalTitle").textContent = `Detail Transaksi • ${orderNo}`;
 const kvList = document.getElementById("txKeyValueList");
 kvList.innerHTML = "";
 let fileHint = "";
@@ -1509,11 +1515,11 @@ if (val && val !== "-") fileHint = String(val).trim();
 }
 const rowDiv = document.createElement("div");
 rowDiv.className = "tx-kv-row";
-rowDiv.innerHTML = <span class="tx-kv-key">${escapeHtml(hName ||Kolom ${cIdx + 1})}</span> <span class="tx-kv-val">${cIdx === 22 ? getStatusBadgeHtml(val) : escapeHtml(val)}</span> ;
+      rowDiv.innerHTML = `<span class="tx-kv-key">${escapeHtml(hName || `Kolom ${cIdx + 1}`)}</span><span class="tx-kv-val">${cIdx === 22 ? getStatusBadgeHtml(val) : escapeHtml(val)}</span>`;
 kvList.appendChild(rowDiv);
 });
 const proofBox = document.getElementById("txProofContainer");
-proofBox.innerHTML = <span style="color:#64748b; font-size:13px;">Mencari foto bukti transfer "${escapeHtml(orderNo)}" di Drive...</span>;
+    proofBox.innerHTML = `<span style="color:#64748b; font-size:13px;">Mencari foto bukti transfer "${escapeHtml(orderNo)}" di Drive...</span>`;
 loadBuktiTransferPreview(orderNo, fileHint);
 document.getElementById("txCurrentStatusBadge").innerHTML = getStatusBadgeHtml(currentStatusRaw);
 const selectEl = document.getElementById("txNextStatusSelect");
@@ -1558,16 +1564,16 @@ document.getElementById("orderDetailModal").style.display = "flex";
 async function loadBuktiTransferPreview(orderNo, fileHint) {
 const proofBox = document.getElementById("txProofContainer");
 try {
-const url = ${SCRIPT_URL}?action=getBuktiTransfer&orderNo=${encodeURIComponent(orderNo)}&fileHint=${encodeURIComponent(fileHint)};
+const url = `${SCRIPT_URL}?action=getBuktiTransfer&orderNo=${encodeURIComponent(orderNo)}&fileHint=${encodeURIComponent(fileHint)}`;
 const res = await fetch(url);
 const json = await res.json();
 if (json.success && json.imageDataUrl) {
-proofBox.innerHTML = <a href="${json.imageDataUrl}" target="_blank" title="Klik untuk membuka ukuran penuh"> <img src="${json.imageDataUrl}" alt="Bukti Transfer ${escapeHtml(orderNo)}"> </a> <div style="font-size:11px; color:#475569; margin-top:8px; font-weight:600;"> File: ${escapeHtml(json.fileName)} (Klik gambar untuk memperbesar) </div>;
+proofBox.innerHTML = `<a href="${json.imageDataUrl}" target="_blank" rel="noopener" title="Klik untuk membuka ukuran penuh"><img src="${json.imageDataUrl}" alt="Bukti Transfer ${escapeHtml(orderNo)}"></a><div style="font-size:11px; color:#475569; margin-top:8px; font-weight:600;">File: ${escapeHtml(json.fileName)} (Klik gambar untuk memperbesar)</div>`;
 } else {
-proofBox.innerHTML = <div style="color:#b91c1c; font-size:13px; font-weight:600;">Foto Bukti Transfer Tidak Ditemukan</div> <div style="color:#64748b; font-size:12px; margin-top:4px;">${escapeHtml(json.message || "")}</div>;
+proofBox.innerHTML = `<div style="color:#b91c1c; font-size:13px; font-weight:600;">Foto Bukti Transfer Tidak Ditemukan</div><div style="color:#64748b; font-size:12px; margin-top:4px;">${escapeHtml(json.message || "")}</div>`;
 }
 } catch (err) {
-proofBox.innerHTML = <span style="color:#b91c1c; font-size:13px;">Gagal memuat foto bukti transfer dari Drive.</span>;
+proofBox.innerHTML = `<span style="color:#b91c1c; font-size:13px;">Gagal memuat foto bukti transfer dari Drive.</span>`;
 }
 }
 function onNextStatusChange() {
@@ -1635,7 +1641,7 @@ activeSelectedOrderRow = null;
 function getClientTimestamp() {
 const now = new Date();
 const pad = n => String(n).padStart(2, "0");
-return ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())};
+return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 function getNextClientPreviewId() {
 const prefix = SHEET_ID_PREFIX[currentSheet] || "ID-";
@@ -1660,12 +1666,12 @@ const isEditMode = (rowArrayIndex !== null && currentRows[rowArrayIndex]);
 if (isEditMode) {
 editingRowIndex = currentRows[rowArrayIndex].rowIndex;
 existingValues = currentRows[rowArrayIndex].data;
-modalTitle.textContent = Edit Data - ${currentMenuTitle} (Baris ${editingRowIndex});
+modalTitle.textContent = `Edit Data - ${currentMenuTitle} (Baris ${editingRowIndex})`;
 } else {
 editingRowIndex = null;
-modalTitle.textContent = Tambah Data Baru - ${currentMenuTitle};
+modalTitle.textContent = `Tambah Data Baru - ${currentMenuTitle}`;
 }
-const lockedCols = READONLY_COLUMNS_BY_SHEET[currentSheet] ||;
+const lockedCols = READONLY_COLUMNS_BY_SHEET[currentSheet] || [];
 const nowStr = getClientTimestamp();
 const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
 currentHeaders.forEach((headerName, colIdx) => {
@@ -1681,47 +1687,47 @@ if (!isEditMode) {
 if (isAutoIdCol) {
 val = getNextClientPreviewId();
 isReadOnly = true;
-badgeHtml = <span class="badge-auto">ID OTOMATIS</span>;
+badgeHtml = '<span class="badge-auto">ID OTOMATIS</span>';
 } else if (isDateInputCol || isDateUpdateCol) {
 val = nowStr;
 isReadOnly = true;
-badgeHtml = <span class="badge-auto">TANGGAL OTOMATIS</span>;
+badgeHtml = '<span class="badge-auto">TANGGAL OTOMATIS</span>';
 } else if (isAdminCol) {
 val = adminName;
 isReadOnly = true;
-badgeHtml = <span class="badge-auto">ADMIN OTOMATIS</span>;
+badgeHtml = '<span class="badge-auto">ADMIN OTOMATIS</span>';
 } else if (currentSheet === "Pesanan" && colIdx === 22) {
 val = "Menunggu Konfirmasi";
 isReadOnly = true;
-badgeHtml = <span class="badge-auto">STATUS AWAL</span>;
+badgeHtml = '<span class="badge-auto">STATUS AWAL</span>';
 }
 } else {
 if (isDateUpdateCol) {
 val = nowStr;
 isReadOnly = true;
-badgeHtml = <span class="badge-auto">AUTO UPDATE</span>;
+badgeHtml = '<span class="badge-auto">AUTO UPDATE</span>';
 } else if (isAdminCol) {
 val = adminName;
 isReadOnly = true;
-badgeHtml = <span class="badge-auto">AUTO ADMIN</span>;
+badgeHtml = '<span class="badge-auto">AUTO ADMIN</span>';
 } else if (lockedCols.indexOf(colIdx) !== -1 || isDateInputCol) {
 isReadOnly = true;
-badgeHtml = <span class="badge-readonly">DIKUNCI (READ-ONLY)</span>;
+badgeHtml = '<span class="badge-readonly">DIKUNCI (READ-ONLY)</span>';
 }
 }
 const fieldDiv = document.createElement("div");
 fieldDiv.className = "vertical-field";
 const label = document.createElement("label");
-label.innerHTML = <span>${escapeHtml(headerName || Kolom ${colIdx + 1})}</span> ${badgeHtml};
+label.innerHTML = `<span>${escapeHtml(headerName || `Kolom ${colIdx + 1}`)}</span> ${badgeHtml}`;
 fieldDiv.appendChild(label);
 const input = document.createElement("input");
 input.type = "text";
-input.name = col_${colIdx};
+input.name = `col_${colIdx}`;
 input.value = val;
 if (isReadOnly) {
 input.readOnly = true;
 } else {
-input.placeholder = Masukkan ${headerName || "nilai"}...;
+input.placeholder = `Masukkan ${headerName || "nilai"}...`;
 }
 fieldDiv.appendChild(input);
 container.appendChild(fieldDiv);
@@ -1738,7 +1744,7 @@ btnSave.disabled = true;
 btnSave.textContent = "Menyimpan...";
 const rowValues = [];
 for (let i = 0; i < currentHeaders.length; i++) {
-const el = document.querySelector([name="col_${i}"]);
+const el = document.querySelector(`[name="col_${i}"]`);
 rowValues.push(el ? el.value : "");
 }
 const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
@@ -1770,8 +1776,8 @@ btnSave.textContent = "Simpan Data";
 async function confirmDeleteRow(rowArrayIndex) {
 const rowObj = currentRows[rowArrayIndex];
 if (!rowObj) return;
-const labelPreview = rowObj.data[0] ?  (${rowObj.data[0]}) : "";
-const isConfirmed = confirm(Apakah Anda yakin ingin menghapus baris ke-${rowObj.rowIndex}${labelPreview} dari sheet "${currentSheet}"?\nTindakan ini tidak dapat dibatalkan.);
+const labelPreview = rowObj.data[0] ? ` (${rowObj.data[0]})` : "";
+const isConfirmed = confirm(`Apakah Anda yakin ingin menghapus baris ke-${rowObj.rowIndex}${labelPreview} dari sheet "${currentSheet}"?\nTindakan ini tidak dapat dibatalkan.`);
 if (!isConfirmed) return;
 document.getElementById("tableLoading").style.display = "block";
 document.getElementById("tableWrapper").style.display = "none";
@@ -1807,6 +1813,10 @@ return rowObj.data.join(" ").toLowerCase().includes(keyword);
 return filteredRows.map(r => r.data);
 }
 function exportToExcel() {
+if (!window.XLSX) {
+alert("Library Excel belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.");
+return;
+}
 if (currentHeaders.length === 0) {
 alert("Tidak ada data untuk di-export.");
 return;
@@ -1817,9 +1827,13 @@ const wb = XLSX.utils.book_new();
 const ws = XLSX.utils.aoa_to_sheet(wsData);
 XLSX.utils.book_append_sheet(wb, ws, currentSheet);
 const dateTag = new Date().toISOString().slice(0, 10);
-XLSX.writeFile(wb, SakhaStore_${currentSheet}_${dateTag}.xlsx);
+XLSX.writeFile(wb, `SakhaStore_${currentSheet}_${dateTag}.xlsx`);
 }
 function exportToPDF() {
+if (!window.jspdf || !window.jspdf.jsPDF) {
+alert("Library PDF belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.");
+return;
+}
 if (currentHeaders.length === 0) {
 alert("Tidak ada data untuk di-export.");
 return;
@@ -1828,10 +1842,10 @@ const { jsPDF } = window.jspdf;
 const orientation = currentHeaders.length > 7 ? "l" : "p";
 const doc = new jsPDF({ orientation: orientation, unit: "mm", format: "a4" });
 doc.setFontSize(14);
-doc.text(Sakha Store - Laporan ${currentMenuTitle}, 14, 15);
+doc.text(`Sakha Store - Laporan ${currentMenuTitle}`, 14, 15);
 doc.setFontSize(9);
 doc.setTextColor(100);
-doc.text(Sheet: ${currentSheet} | Dicetak pada: ${getClientTimestamp()}, 14, 21);
+doc.text(`Sheet: ${currentSheet} | Dicetak pada: ${getClientTimestamp()}`, 14, 21);
 const rowsData = getVisibleTableData();
 doc.autoTable({
 head: [currentHeaders],
@@ -1844,13 +1858,13 @@ cellPadding: 2,
 overflow: "linebreak"
 },
 headStyles: {
-fillColor:,
+fillColor: [30, 58, 138],
 textColor: 255,
 fontStyle: "bold"
 }
 });
 const dateTag = new Date().toISOString().slice(0, 10);
-doc.save(SakhaStore_${currentSheet}_${dateTag}.pdf);
+doc.save(`SakhaStore_${currentSheet}_${dateTag}.pdf`);
 }
     function escapeHtml(text) {
       const str = String(text || "");
@@ -1864,5 +1878,3 @@ doc.save(SakhaStore_${currentSheet}_${dateTag}.pdf);
   </script>
 </body>
 </html>
-
-
