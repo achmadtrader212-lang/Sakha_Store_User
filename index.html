@@ -960,7 +960,28 @@ tbody tr.clickable-db-row:hover {
     grid-template-columns: 1fr;
   }
 }
- 
+/* ================= MODAL TAMBAH PRODUK DATABASE MODERN ================= */
+.add-db-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 20px;
+}
+
+.add-db-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.add-db-form-grid .full-span {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 820px) {
+  .add-db-layout, .add-db-form-grid {
+    grid-template-columns: 1fr;
+  }
+} 
   </style>
 </head>
 <body>
@@ -1220,6 +1241,40 @@ tbody tr.clickable-db-row:hover {
       </div>
     </div>
   </div>
+    <!-- ================= MODAL TAMBAH PRODUK DATABASE MODERN ================= -->
+  <div class="modal-overlay" id="addDatabaseModal">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h3>+ Tambah Produk Baru ke DataBase</h3>
+        <button class="btn-close" onclick="closeAddDatabaseModal()">&times;</button>
+      </div>
+      <form id="addDatabaseForm" onsubmit="submitAddDatabaseProduct(event)">
+        <div class="modal-body">
+          <div class="add-db-layout">
+            <!-- Kolom Kiri: Form Input Data Barang -->
+            <div class="tx-info-card">
+              <div class="tx-info-title">Informasi Produk Baru</div>
+              <div class="add-db-form-grid" id="addDbFieldsContainer"></div>
+            </div>
+
+            <!-- Kolom Kanan: Upload 5 Foto Produk -->
+            <div class="tx-info-card">
+              <div class="tx-info-title">Upload Foto Produk (Link 1 – Link 5)</div>
+              <p style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
+                Nama file otomatis mengikuti <strong>&lt;Barcode&gt;_&lt;Article&gt;_1.jpg</strong> s/d <strong>_5.jpg</strong> di Google Drive.
+              </p>
+              <div class="product-photos-grid" id="addDbPhotosGrid"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-cancel" onclick="closeAddDatabaseModal()">Batal</button>
+          <button type="submit" id="btnSubmitAddDb" class="btn btn-primary">Simpan Produk &amp; Foto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
 
   <!-- ================= MODAL FORM INPUT / EDIT DATA ================= -->
   <div class="modal-overlay" id="formModal">
@@ -1828,6 +1883,246 @@ document.getElementById("productDetailModal").style.display = "none";
 activeProductRowObj = null;
 pendingPhotoUploads = {};
 }
+    // ================= LOGIKA TAMBAH PRODUK DATABASE MODERN =================
+    let addDbPendingPhotos = {};
+
+    function getClientDateOnly() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+    }
+
+    function getClientTimeOnly() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    function openAddDatabaseModal() {
+      addDbPendingPhotos = {};
+      const container = document.getElementById("addDbFieldsContainer");
+      const photosGrid = document.getElementById("addDbPhotosGrid");
+      container.innerHTML = "";
+      photosGrid.innerHTML = "";
+
+      const cols = getProductColIndexes();
+      const dateNow = getClientDateOnly();
+      const timeNow = getClientTimeOnly();
+      const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+
+      currentHeaders.forEach((headerName, colIdx) => {
+        // Kolom Link 1 - Link 5 ditangani oleh panel foto di sebelah kanan
+        if (cols.links.includes(colIdx)) return;
+
+        const hLower = String(headerName || "").trim().toLowerCase();
+        const fieldDiv = document.createElement("div");
+        fieldDiv.className = "vertical-field";
+
+        if (hLower.includes("deskripsi") || hLower.includes("keterangan")) {
+          fieldDiv.classList.add("full-span");
+        }
+
+        let badgeHtml = "";
+        let isReadOnly = false;
+        let defaultVal = "";
+        let inputType = "text";
+
+        // 1. Tanggal & Jam otomatis terkunci (tidak bisa diubah)
+        if (hLower === "tanggal" || hLower.includes("tgl input") || hLower.includes("tanggal input")) {
+          defaultVal = dateNow;
+          isReadOnly = true;
+          badgeHtml = '<span class="badge-auto">OTOMATIS</span>';
+        } else if (hLower === "jam" || hLower.includes("waktu")) {
+          defaultVal = timeNow;
+          isReadOnly = true;
+          badgeHtml = '<span class="badge-auto">OTOMATIS</span>';
+        } else if (hLower.includes("update") || hLower.includes("diubah")) {
+          defaultVal = `${dateNow} ${timeNow}`;
+          isReadOnly = true;
+          badgeHtml = '<span class="badge-auto">OTOMATIS</span>';
+        } else if (hLower === "admin" || hLower === "operator") {
+          defaultVal = adminName;
+          isReadOnly = true;
+          badgeHtml = '<span class="badge-auto">OTOMATIS</span>';
+        }
+        // 2. Tanggal Awal & Akhir Promo menggunakan pemilih tanggal (kalender)
+        else if (hLower.includes("promo") && (hLower.includes("awal") || hLower.includes("akhir") || hLower.includes("mulai") || hLower.includes("selesai") || hLower.includes("tanggal") || hLower.includes("tgl"))) {
+          inputType = "date";
+          badgeHtml = '<span class="badge-readonly">PILIH TANGGAL</span>';
+        }
+
+        const label = document.createElement("label");
+        label.innerHTML = `<span>${escapeHtml(headerName || `Kolom ${colIdx + 1}`)}</span> ${badgeHtml}`;
+        fieldDiv.appendChild(label);
+
+        let inputEl;
+        if (hLower.includes("deskripsi") || hLower.includes("keterangan")) {
+          inputEl = document.createElement("textarea");
+          inputEl.rows = 3;
+          inputEl.placeholder = `Masukkan ${headerName}...`;
+        } else {
+          inputEl = document.createElement("input");
+          inputEl.type = inputType;
+          inputEl.value = defaultVal;
+          if (!isReadOnly && inputType === "text") {
+            inputEl.placeholder = `Masukkan ${headerName}...`;
+          }
+        }
+
+        inputEl.id = `addDbCol_${colIdx}`;
+        inputEl.dataset.colIdx = colIdx;
+        if (isReadOnly) {
+          inputEl.readOnly = true;
+        }
+
+        // Perbarui label nama file foto secara live saat Barcode atau Article diketik
+        if (colIdx === cols.barcode || colIdx === cols.article || colIdx === cols.barcodeArticle) {
+          inputEl.addEventListener("input", updateAddDbPhotoLabels);
+        }
+
+        fieldDiv.appendChild(inputEl);
+        container.appendChild(fieldDiv);
+      });
+
+      // Buat 5 slot upload foto
+      for (let slot = 1; slot <= 5; slot++) {
+        const card = document.createElement("div");
+        card.className = "photo-slot-card";
+        card.innerHTML = `
+          <div class="photo-slot-title">Link ${slot}</div>
+          <div class="photo-preview-box" id="addDbPhotoPreview_${slot}">
+            <span>Belum dipilih</span>
+          </div>
+          <div id="addDbPhotoName_${slot}" style="font-size:10px; color:#475569; word-break:break-all;">produk_${slot}.jpg</div>
+          <input type="file" id="addDbFileInput_${slot}" accept="image/*" style="display:none;" onchange="handleAddDbPhotoSelect(event, ${slot})">
+          <button type="button" class="btn-upload-slot" onclick="document.getElementById('addDbFileInput_${slot}').click()">Pilih Foto</button>
+        `;
+        photosGrid.appendChild(card);
+      }
+
+      updateAddDbPhotoLabels();
+      document.getElementById("addDatabaseModal").style.display = "flex";
+    }
+
+    function getAddDbBaseFileName() {
+      const cols = getProductColIndexes();
+      const bArt = cols.barcodeArticle !== -1 ? (document.getElementById(`addDbCol_${cols.barcodeArticle}`)?.value || "").trim() : "";
+      if (bArt) return bArt;
+
+      const bVal = cols.barcode !== -1 ? (document.getElementById(`addDbCol_${cols.barcode}`)?.value || "").trim() : "";
+      const aVal = cols.article !== -1 ? (document.getElementById(`addDbCol_${cols.article}`)?.value || "").trim() : "";
+      if (bVal && aVal) return `${bVal}_${aVal}`;
+      return bVal || aVal || "produk";
+    }
+
+    function updateAddDbPhotoLabels() {
+      const baseName = getAddDbBaseFileName();
+      for (let slot = 1; slot <= 5; slot++) {
+        const fileName = `${baseName}_${slot}.jpg`;
+        const lbl = document.getElementById(`addDbPhotoName_${slot}`);
+        if (lbl) lbl.textContent = fileName;
+        if (addDbPendingPhotos[slot]) {
+          addDbPendingPhotos[slot].fileName = fileName;
+        }
+      }
+    }
+
+    function handleAddDbPhotoSelect(event, slot) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+
+          const jpgDataUrl = canvas.toDataURL("image/jpeg", 0.9);
+          const fileName = `${getAddDbBaseFileName()}_${slot}.jpg`;
+
+          addDbPendingPhotos[slot] = {
+            fileName: fileName,
+            dataUrl: jpgDataUrl
+          };
+
+          const box = document.getElementById(`addDbPhotoPreview_${slot}`);
+          box.innerHTML = `<img src="${jpgDataUrl}" alt="${escapeHtml(fileName)}">`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function formatDateInputToIndo(isoStr) {
+      if (!isoStr || !isoStr.includes("-")) return isoStr;
+      const parts = isoStr.split("-");
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    async function submitAddDatabaseProduct(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btnSubmitAddDb");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan Produk...";
+
+      updateAddDbPhotoLabels();
+      const cols = getProductColIndexes();
+      const rowValues = [];
+
+      currentHeaders.forEach((headerName, colIdx) => {
+        if (cols.links.includes(colIdx)) {
+          rowValues.push("");
+          return;
+        }
+        const el = document.getElementById(`addDbCol_${colIdx}`);
+        let val = el ? el.value : "";
+        if (el && el.type === "date" && val) {
+          val = formatDateInputToIndo(val);
+        }
+        rowValues.push(val);
+      });
+
+      const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "addDatabaseProduct",
+            values: rowValues,
+            linkColIndexes: cols.links,
+            folderId: PRODUCT_DRIVE_FOLDER_ID,
+            photos: addDbPendingPhotos,
+            adminName: adminName
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          closeAddDatabaseModal();
+          await refreshAllData();
+          alert(json.message || "Produk baru berhasil ditambahkan.");
+        } else {
+          alert(json.message || "Gagal menambahkan produk.");
+        }
+      } catch (err) {
+        alert("Terjadi kesalahan koneksi saat menyimpan produk baru.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Simpan Produk & Foto";
+      }
+    }
+
+    function closeAddDatabaseModal() {
+      document.getElementById("addDatabaseModal").style.display = "none";
+      addDbPendingPhotos = {};
+    }
+    
 
 function filterTable() {
 const keyword = document.getElementById("searchInput").value.toLowerCase();
@@ -2005,7 +2300,10 @@ if (num > maxNum) maxNum = num;
 return prefix + String(maxNum + 1).padStart(4, "0");
 }
 function openFormModal(rowArrayIndex) {
-const modal = document.getElementById("formModal");
+      if (currentSheet === "Database" && rowArrayIndex === null) {
+        openAddDatabaseModal();
+        return;
+      }const modal = document.getElementById("formModal");
 const container = document.getElementById("modalFieldsContainer");
 const modalTitle = document.getElementById("modalTitle");
 container.innerHTML = "";
