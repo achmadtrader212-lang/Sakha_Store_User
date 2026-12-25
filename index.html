@@ -1650,7 +1650,7 @@ emptyEl.style.display = "block";
     let activeProductRowObj = null;
     let pendingPhotoUploads = {};
 
-    function getProductColIndexes() {
+        function getProductColIndexes() {
       const norm = currentHeaders.map(h => String(h || "").trim().toLowerCase());
       const findExactOrIncludes = (names) => {
         for (const name of names) {
@@ -1661,8 +1661,10 @@ emptyEl.style.display = "block";
       };
 
       return {
-        barcode: findExactOrIncludes(["barcode_article", "barcode article", "barcode", "kode barang"]),
-        nama: findExactOrIncludes(["nama barang", "nama produk", "artikel", "article"]),
+        barcodeArticle: findExactOrIncludes(["barcode_article", "barcode article"]),
+        barcode: findExactOrIncludes(["barcode"]),
+        article: findExactOrIncludes(["article", "artikel", "kode barang"]),
+        nama: findExactOrIncludes(["nama barang", "nama produk"]),
         deskripsi: findExactOrIncludes(["deskripsi", "keterangan", "description"]),
         links: [
           findExactOrIncludes(["link 1", "link1"]),
@@ -1682,7 +1684,20 @@ emptyEl.style.display = "block";
       pendingPhotoUploads = {};
 
       const cols = getProductColIndexes();
-      const barcodeVal = cols.barcode !== -1 ? String(rowObj.data[cols.barcode] || "").trim() : "";
+      let baseFileName = "";
+
+      if (cols.barcodeArticle !== -1 && String(rowObj.data[cols.barcodeArticle] || "").trim()) {
+        baseFileName = String(rowObj.data[cols.barcodeArticle]).trim();
+      } else {
+        const bVal = cols.barcode !== -1 ? String(rowObj.data[cols.barcode] || "").trim() : "";
+        const aVal = cols.article !== -1 ? String(rowObj.data[cols.article] || "").trim() : "";
+        if (bVal && aVal) {
+          baseFileName = `${bVal}_${aVal}`;
+        } else {
+          baseFileName = bVal || aVal || `produk_${rowObj.rowIndex}`;
+        }
+      }
+
       const namaVal = cols.nama !== -1 ? String(rowObj.data[cols.nama] || "").trim() : `Baris ${rowObj.rowIndex}`;
       const deskripsiVal = cols.deskripsi !== -1 ? String(rowObj.data[cols.deskripsi] || "") : "";
 
@@ -1706,7 +1721,7 @@ emptyEl.style.display = "block";
       for (let slot = 1; slot <= 5; slot++) {
         const linkColIdx = cols.links[slot - 1];
         const linkCellVal = linkColIdx !== -1 ? String(rowObj.data[linkColIdx] || "").trim() : "";
-        const targetFileName = barcodeVal ? `${barcodeVal}_${slot}.jpg` : `produk_${rowObj.rowIndex}_${slot}.jpg`;
+        const targetFileName = `${baseFileName}_${slot}.jpg`;
 
         const card = document.createElement("div");
         card.className = "photo-slot-card";
@@ -1726,7 +1741,6 @@ emptyEl.style.display = "block";
 
       document.getElementById("productDetailModal").style.display = "flex";
     }
-
     async function loadSingleProductPhoto(slot, fileName, linkCellVal) {
       const box = document.getElementById(`prodPhotoPreview_${slot}`);
       try {
