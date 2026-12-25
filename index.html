@@ -1239,6 +1239,31 @@ tbody tr.clickable-db-row:hover {
 
             <div class="vertical-field" style="margin-top: 14px; background: #eff6ff; padding: 12px; border-radius: 10px; border: 1px solid #bfdbfe;">
               <label for="prodDeskripsiInput">Edit Deskripsi Produk <span class="badge-auto">DAPAT DIEDIT</span></label>
+                          <div class="vertical-field" style="margin-top: 12px; background: #eff6ff; padding: 12px; border-radius: 10px; border: 1px solid #bfdbfe;">
+              <label for="prodDeskripsiInput">Edit Deskripsi Produk <span class="badge-auto">DAPAT DIEDIT</span></label>
+              <textarea id="prodDeskripsiInput" rows="3" placeholder="Masukkan deskripsi produk..."></textarea>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                <div class="vertical-field">
+                  <label for="prodPromoStartInput">Tanggal Awal Promo <span class="badge-auto">EDIT</span></label>
+                  <input type="date" id="prodPromoStartInput">
+                </div>
+                <div class="vertical-field">
+                  <label for="prodPromoEndInput">Tanggal Akhir Promo <span class="badge-auto">EDIT</span></label>
+                  <input type="date" id="prodPromoEndInput">
+                </div>
+              </div>
+            </div>
+             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                <div class="vertical-field">
+                  <label for="prodDiskonInput">Diskon <span class="badge-auto">EDIT</span></label>
+                  <input type="text" id="prodDiskonInput" placeholder="0" oninput="recalculateDetailPromoPrice()">
+                </div>
+                <div class="vertical-field">
+                  <label for="prodHargaPromoInput">Harga Promo <span class="badge-auto">EDIT / AUTO</span></label>
+                  <input type="text" id="prodHargaPromoInput" placeholder="0">
+                </div>
+              </div>
               <textarea id="prodDeskripsiInput" rows="3" placeholder="Masukkan deskripsi produk..."></textarea>
             </div>
           </div>
@@ -1738,7 +1763,12 @@ emptyEl.style.display = "block";
         barcode: findExactOrIncludes(["barcode"]),
         article: findExactOrIncludes(["article", "artikel", "kode barang"]),
         nama: findExactOrIncludes(["nama barang", "nama produk"]),
+        hargaJual: findExactOrIncludes(["harga jual"]),
+        diskon: findExactOrIncludes(["diskon", "discount"]),
+        hargaPromo: findExactOrIncludes(["harga promo"]),
         deskripsi: findExactOrIncludes(["deskripsi", "keterangan", "description"]),
+        promoStart: findExactOrIncludes(["tanggal awal promo", "tgl awal promo", "awal promo", "mulai promo"]),
+        promoEnd: findExactOrIncludes(["tanggal akhir promo", "tgl akhir promo", "akhir promo", "selesai promo"]),
         links: [
           findExactOrIncludes(["link 1", "link1"]),
           findExactOrIncludes(["link 2", "link2"]),
@@ -1749,7 +1779,37 @@ emptyEl.style.display = "block";
       };
     }
 
-    function openProductDetailModal(rowArrayIndex) {
+    function parseRupiahNumber(val) {
+      const num = parseFloat(String(val || "0").replace(/[^0-9.-]/g, ""));
+      return isNaN(num) ? 0 : num;
+    }
+
+    function formatRibuanId(num) {
+      return Math.max(0, Math.round(num)).toLocaleString("id-ID");
+    }
+
+    function recalculateDetailPromoPrice() {
+      if (!activeProductRowObj) return;
+      const cols = getProductColIndexes();
+      const hargaJual = cols.hargaJual !== -1 ? parseRupiahNumber(activeProductRowObj.data[cols.hargaJual]) : 0;
+      const diskon = parseRupiahNumber(document.getElementById("prodDiskonInput").value);
+      if (hargaJual > 0) {
+        document.getElementById("prodHargaPromoInput").value = formatRibuanId(hargaJual - diskon);
+      }
+    }
+    // Konversi tanggal dari format dd/MM/yyyy (Sheet) ke yyyy-MM-dd (input type="date")
+    function parseIndoDateToIso(dateStr) {
+      const s = String(dateStr || "").trim();
+      if (!s || s === "-") return "";
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const parts = s.split(/[\/\-]/);
+      if (parts.length === 3 && parts[2].length === 4) {
+        return `${parts[2]}-${parts[1].padStart(2, "0")}-${parts[0].padStart(2, "0")}`;
+      }
+      return "";
+    }
+
+        function openProductDetailModal(rowArrayIndex) {
       const rowObj = currentRows[rowArrayIndex];
       if (!rowObj) return;
 
@@ -1773,14 +1833,31 @@ emptyEl.style.display = "block";
 
       const namaVal = cols.nama !== -1 ? String(rowObj.data[cols.nama] || "").trim() : `Baris ${rowObj.rowIndex}`;
       const deskripsiVal = cols.deskripsi !== -1 ? String(rowObj.data[cols.deskripsi] || "") : "";
+      const promoStartVal = cols.promoStart !== -1 ? parseIndoDateToIso(rowObj.data[cols.promoStart]) : "";
+      const promoEndVal = cols.promoEnd !== -1 ? parseIndoDateToIso(rowObj.data[cols.promoEnd]) : "";
+      const diskonVal = cols.diskon !== -1 ? String(rowObj.data[cols.diskon] || "") : "";
+      const hargaPromoVal = cols.hargaPromo !== -1 ? String(rowObj.data[cols.hargaPromo] || "") : "";
 
       document.getElementById("prodModalTitle").textContent = `Detail Produk • ${namaVal}`;
       document.getElementById("prodDeskripsiInput").value = deskripsiVal;
+      document.getElementById("prodPromoStartInput").value = promoStartVal;
+      document.getElementById("prodPromoEndInput").value = promoEndVal;
+      document.getElementById("prodDiskonInput").value = diskonVal;
+      document.getElementById("prodHargaPromoInput").value = hargaPromoVal;
 
+      // Daftar info read-only (kecuali kolom yang sudah punya input edit di bawah)
       const kvList = document.getElementById("prodKeyValueList");
       kvList.innerHTML = "";
       currentHeaders.forEach((hName, cIdx) => {
-        if (cIdx === cols.deskripsi || cols.links.includes(cIdx)) return;
+        if (
+          cIdx === cols.deskripsi ||
+          cIdx === cols.promoStart ||
+          cIdx === cols.promoEnd ||
+          cIdx === cols.diskon ||
+          cIdx === cols.hargaPromo ||
+          cols.links.includes(cIdx)
+        ) return;
+
         const val = rowObj.data[cIdx] !== undefined ? rowObj.data[cIdx] : "-";
         const div = document.createElement("div");
         div.className = "tx-kv-row";
@@ -1859,43 +1936,60 @@ emptyEl.style.display = "block";
       };
 reader.readAsDataURL(file);
 }
-async function saveProductDetailChanges() {
-if (!activeProductRowObj) return;
-const btn = document.getElementById("btnSaveProductDetail");
-btn.disabled = true;
-btn.textContent = "Menyimpan...";
-const cols = getProductColIndexes();
-const newDeskripsi = document.getElementById("prodDeskripsiInput").value;
-const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
-try {
-const res = await fetch(SCRIPT_URL, {
-method: "POST",
-body: JSON.stringify({
-action: "updateDatabaseProduct",
-rowIndex: activeProductRowObj.rowIndex,
-deskripsiColIndex: cols.deskripsi,
-deskripsiValue: newDeskripsi,
-linkColIndexes: cols.links,
-folderId: PRODUCT_DRIVE_FOLDER_ID,
-photos: pendingPhotoUploads,
-adminName: adminName
-})
-});
-const json = await res.json();
-if (json.success) {
-closeProductDetailModal();
-await refreshAllData();
-alert(json.message || "Deskripsi dan foto produk berhasil diperbarui.");
-} else {
-alert(json.message || "Gagal menyimpan perubahan produk.");
-}
-} catch (err) {
-alert("Terjadi kesalahan koneksi saat menyimpan produk.");
-} finally {
-btn.disabled = false;
-btn.textContent = "Simpan Deskripsi & Foto";
-}
-}
+    async function saveProductDetailChanges() {
+      if (!activeProductRowObj) return;
+      const btn = document.getElementById("btnSaveProductDetail");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      const cols = getProductColIndexes();
+      const newDeskripsi = document.getElementById("prodDeskripsiInput").value;
+      const rawPromoStart = document.getElementById("prodPromoStartInput").value;
+      const rawPromoEnd = document.getElementById("prodPromoEndInput").value;
+      const diskonVal = parseRupiahNumber(document.getElementById("prodDiskonInput").value);
+      const hargaPromoVal = parseRupiahNumber(document.getElementById("prodHargaPromoInput").value);
+
+      const formattedPromoStart = rawPromoStart ? formatDateInputToIndo(rawPromoStart) : "";
+      const formattedPromoEnd = rawPromoEnd ? formatDateInputToIndo(rawPromoEnd) : "";
+      const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "updateDatabaseProduct",
+            rowIndex: activeProductRowObj.rowIndex,
+            deskripsiColIndex: cols.deskripsi,
+            deskripsiValue: newDeskripsi,
+            promoStartColIndex: cols.promoStart,
+            promoStartValue: formattedPromoStart,
+            promoEndColIndex: cols.promoEnd,
+            promoEndValue: formattedPromoEnd,
+            diskonColIndex: cols.diskon,
+            diskonValue: diskonVal,
+            hargaPromoColIndex: cols.hargaPromo,
+            hargaPromoValue: hargaPromoVal,
+            linkColIndexes: cols.links,
+            folderId: PRODUCT_DRIVE_FOLDER_ID,
+            photos: pendingPhotoUploads,
+            adminName: adminName
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          closeProductDetailModal();
+          await refreshAllData();
+          alert(json.message || "Data produk dan foto berhasil diperbarui.");
+        } else {
+          alert(json.message || "Gagal menyimpan perubahan produk.");
+        }
+      } catch (err) {
+        alert("Terjadi kesalahan koneksi saat menyimpan produk.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Simpan Deskripsi & Foto";
+      }
+    }
 function closeProductDetailModal() {
 document.getElementById("productDetailModal").style.display = "none";
 activeProductRowObj = null;
