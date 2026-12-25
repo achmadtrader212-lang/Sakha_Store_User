@@ -1151,7 +1151,7 @@ tbody tr.clickable-db-row:hover {
               </div>
               <button class="btn btn-excel" onclick="exportToExcel()">Export Excel</button>
               <button class="btn btn-pdf" onclick="exportToPDF()">Export PDF</button>
-              <button class="btn btn-add" onclick="openFormModal(null)">+ Tambah Data</button>
+             <button class="btn btn-add" id="btnAddData" onclick="openFormModal(null)">+ Tambah Data</button>
             </div>
           </div>
 
@@ -1315,6 +1315,58 @@ tbody tr.clickable-db-row:hover {
               </select>
             </div>
           </div>
+            <!-- ================= MODAL VERIFIKASI BARANG MASUK (APPROVAL) ================= -->
+  <div class="modal-overlay" id="inApprovalModal">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h3 id="inApprovalTitle">Verifikasi Barang Masuk</h3>
+        <button class="btn-close" onclick="closeInApprovalModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="tx-detail-grid">
+          <!-- Kolom Kiri: Rincian Data Barang Masuk -->
+          <div class="tx-info-card">
+            <div class="tx-info-title">Detail Pengajuan Barang Masuk</div>
+            <div class="tx-kv-list" id="inApprovalKvList"></div>
+          </div>
+
+          <!-- Kolom Kanan: Panel Keputusan Verifikasi -->
+          <div class="tx-info-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div class="tx-info-title">Keputusan Verifikasi (Maker-Checker)</div>
+              <div id="inApprovalStatusBadge" style="margin-bottom: 12px;"></div>
+
+              <div style="background:#ffffff; padding:12px; border-radius:8px; border:1px solid #e2e8f0; font-size:13px; margin-bottom:14px;">
+                <div style="margin-bottom:6px;"><strong>Diinput Oleh (Maker):</strong> <span id="inMakerName">-</span></div>
+                <div><strong>Admin Login Saat Ini:</strong> <span id="inCheckerName">-</span></div>
+              </div>
+
+              <!-- Peringatan jika user sama atau status sudah selesai -->
+              <div id="inApprovalLockAlert" style="display:none; padding:12px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:12px; color:#b91c1c; line-height:1.5;"></div>
+
+              <!-- Tombol Aksi jika lolos validasi beda user -->
+              <div id="inApprovalActionGroup" style="display:none; flex-direction:column; gap:10px; margin-top:12px;">
+                <button type="button" id="btnApproveIn" class="btn" style="background:#15803d; color:#ffffff; padding:12px; font-size:14px;" onclick="submitInApproval('SELESAI')">
+                  Setujui &amp; Tambahkan ke Stok Database
+                </button>
+                <button type="button" id="btnRejectIn" class="btn" style="background:#dc2626; color:#ffffff; padding:10px; font-size:13px;" onclick="submitInApproval('REJECT')">
+                  Tolak Pengajuan (Reject)
+                </button>
+              </div>
+            </div>
+
+            <div style="font-size:11px; color:#64748b; margin-top:14px;">
+              *Menyetujui pengajuan ini akan otomatis menambahkan <strong>Qty In</strong> ke kolom stok (Kolom R) pada sheet <strong>Database</strong>.
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeInApprovalModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
 
           <div class="add-db-layout">
             <!-- Kolom Kiri: Detail Barang Viewer (Kolom C-K kecuali L/Harga Beli, dan M-R) -->
@@ -1680,16 +1732,24 @@ activeDashboardFilterStatus = null;
 document.getElementById("dashboardDetailPanel").style.display = "none";
 document.querySelectorAll(".stat-card").forEach(c => c.classList.remove("active-filter"));
 }
-function selectMenu(btnElement) {
-document.querySelectorAll(".menu-item").forEach(el => el.classList.remove("active"));
-btnElement.classList.add("active");
-currentSheet = btnElement.getAttribute("data-sheet");
-currentMenuTitle = btnElement.getAttribute("data-title");
-document.getElementById("activeMenuTitle").textContent = currentMenuTitle;
+    function selectMenu(btnElement) {
+      document.querySelectorAll(".menu-item").forEach(el => el.classList.remove("active"));
+      btnElement.classList.add("active");
+      currentSheet = btnElement.getAttribute("data-sheet");
+      currentMenuTitle = btnElement.getAttribute("data-title");
+      document.getElementById("activeMenuTitle").textContent = currentMenuTitle;
       document.getElementById("activeSheetSubtitle").textContent = `Sumber data: Sheet "${currentSheet}"`;
-document.getElementById("searchInput").value = "";
-loadSheetData(currentSheet);
-}
+      document.getElementById("searchInput").value = "";
+
+      // Sembunyikan tombol "+ Tambah Data" khusus pada menu Barang Keluar (Out) dan Data Pembeli (User)
+      const btnAdd = document.getElementById("btnAddData");
+      if (btnAdd) {
+        btnAdd.style.display = ["Pesanan","Out", "User"].includes(currentSheet) ? "none" : "inline-flex";
+      }
+
+      loadSheetData(currentSheet);
+    }
+
 async function loadSheetData(sheetName) {
 const loadingEl = document.getElementById("tableLoading");
 const emptyEl = document.getElementById("tableEmpty");
@@ -1749,24 +1809,30 @@ emptyEl.style.display = "block";
           return;
         }
 
-        let bodyHtml = "";
-        rows.forEach((rowObj, idx) => {
-          const statusVal = rowObj.data[statusIdx] || "";
-          const orderNoVal = rowObj.data[orderIdx] || `BARIS-${rowObj.rowIndex}`;
-          const isPriority = String(statusVal).trim().toLowerCase() === "menunggu konfirmasi";
-          bodyHtml += `<tr class="${isPriority ? "priority-row" : ""}">`;
-          bodyHtml += `<td>${getStatusBadgeHtml(statusVal)}</td>`;
-          bodyHtml += `<td><button type="button" class="order-link-btn" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})" title="Klik untuk melihat detail transaksi & bukti transfer">${escapeHtml(orderNoVal)}</button></td>`;
-          otherCols.forEach(c => {
-            const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
-            bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
-          });
-          bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})">Proses</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
-          bodyHtml += `</tr>`;
+              let bodyHtml = "";
+      rows.forEach((rowObj, idx) => {
+        const isDbSheet = (currentSheet === "Database");
+        const isInSheet = (currentSheet === "In");
+        const isClickable = isDbSheet || isInSheet;
+        const clickFn = isDbSheet
+          ? `openProductDetailModal(${idx})`
+          : (isInSheet ? `openInApprovalModal(${idx})` : "");
+        const rowTitle = isDbSheet
+          ? "Klik baris untuk melihat detail, edit deskripsi & kelola foto"
+          : (isInSheet ? "Klik baris untuk verifikasi barang masuk" : "");
+
+        bodyHtml += `<tr class="${isClickable ? "clickable-db-row" : ""}" ${isClickable ? `onclick="${clickFn}" title="${rowTitle}"` : ""}>`;
+        if (!hideRowActions) {
+          bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
+        }
+        visibleColIndexes.forEach(cIdx => {
+          const val = rowObj.data[cIdx] !== undefined ? rowObj.data[cIdx] : "";
+          bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
         });
-        tbody.innerHTML = bodyHtml;
-        return;
-      }
+        bodyHtml += `</tr>`;
+      });
+      tbody.innerHTML = bodyHtml;
+
 
       // Menu data berikut hanya menampilkan informasi; tombol Edit/Hapus disembunyikan.
       const hideRowActions = ["Database", "In", "Out", "User"].includes(currentSheet);
@@ -2503,6 +2569,7 @@ pendingPhotoUploads = {};
       document.getElementById("addInModal").style.display = "none";
       selectedInDbRow = null;
     }
+      
 
 
 function filterTable() {
