@@ -1289,14 +1289,31 @@ tbody tr.clickable-db-row:hover {
         <h3>+ Tambah Produk Baru ke DataBase</h3>
         <button class="btn-close" onclick="closeAddDatabaseModal()">&times;</button>
       </div>
-      <div class="modal-footer">
+      <form id="addDatabaseForm" onsubmit="submitAddDatabaseProduct(event)">
+        <div class="modal-body">
+          <div class="add-db-layout">
+            <div class="tx-info-card">
+              <div class="tx-info-title">Informasi Produk Baru</div>
+              <div class="add-db-form-grid" id="addDbFieldsContainer"></div>
+            </div>
+            <div class="tx-info-card">
+              <div class="tx-info-title">Upload Foto Produk (Link 1 – Link 5)</div>
+              <p style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
+                Nama file otomatis mengikuti <strong>&lt;Barcode&gt;_&lt;Article&gt;_1.jpg</strong> s/d <strong>_5.jpg</strong> di Google Drive.
+              </p>
+              <div class="product-photos-grid" id="addDbPhotosGrid"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
           <button type="button" class="btn btn-cancel" onclick="closeAddDatabaseModal()">Batal</button>
           <button type="submit" id="btnSubmitAddDb" class="btn btn-primary">Simpan Produk &amp; Foto</button>
         </div>
       </form>
     </div>
   </div>
-        <!-- ================= MODAL TAMBAH BARANG MASUK (SHEET IN) ================= -->
+
+  <!-- ================= MODAL TAMBAH BARANG MASUK (SHEET IN) ================= -->
   <div class="modal-overlay" id="addInModal">
     <div class="modal-card modal-xl">
       <div class="modal-header">
@@ -1305,7 +1322,6 @@ tbody tr.clickable-db-row:hover {
       </div>
       <form id="addInForm" onsubmit="submitAddInProduct(event)">
         <div class="modal-body">
-          <!-- Kotak Pencarian Bebas dari Sheet Database -->
           <div class="tx-info-card" style="background: #eff6ff; border-color: #bfdbfe;">
             <div class="vertical-field">
               <label for="inSearchProductInput">Cari Barang dari DataBase (Barcode / Nama / Merek / Article)</label>
@@ -1315,61 +1331,8 @@ tbody tr.clickable-db-row:hover {
               </select>
             </div>
           </div>
-            <!-- ================= MODAL VERIFIKASI BARANG MASUK (APPROVAL) ================= -->
-  <div class="modal-overlay" id="inApprovalModal">
-    <div class="modal-card modal-xl">
-      <div class="modal-header">
-        <h3 id="inApprovalTitle">Verifikasi Barang Masuk</h3>
-        <button class="btn-close" onclick="closeInApprovalModal()">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="tx-detail-grid">
-          <!-- Kolom Kiri: Rincian Data Barang Masuk -->
-          <div class="tx-info-card">
-            <div class="tx-info-title">Detail Pengajuan Barang Masuk</div>
-            <div class="tx-kv-list" id="inApprovalKvList"></div>
-          </div>
-
-          <!-- Kolom Kanan: Panel Keputusan Verifikasi -->
-          <div class="tx-info-card" style="display:flex; flex-direction:column; justify-content:space-between;">
-            <div>
-              <div class="tx-info-title">Keputusan Verifikasi (Maker-Checker)</div>
-              <div id="inApprovalStatusBadge" style="margin-bottom: 12px;"></div>
-
-              <div style="background:#ffffff; padding:12px; border-radius:8px; border:1px solid #e2e8f0; font-size:13px; margin-bottom:14px;">
-                <div style="margin-bottom:6px;"><strong>Diinput Oleh (Maker):</strong> <span id="inMakerName">-</span></div>
-                <div><strong>Admin Login Saat Ini:</strong> <span id="inCheckerName">-</span></div>
-              </div>
-
-              <!-- Peringatan jika user sama atau status sudah selesai -->
-              <div id="inApprovalLockAlert" style="display:none; padding:12px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:12px; color:#b91c1c; line-height:1.5;"></div>
-
-              <!-- Tombol Aksi jika lolos validasi beda user -->
-              <div id="inApprovalActionGroup" style="display:none; flex-direction:column; gap:10px; margin-top:12px;">
-                <button type="button" id="btnApproveIn" class="btn" style="background:#15803d; color:#ffffff; padding:12px; font-size:14px;" onclick="submitInApproval('SELESAI')">
-                  Setujui &amp; Tambahkan ke Stok Database
-                </button>
-                <button type="button" id="btnRejectIn" class="btn" style="background:#dc2626; color:#ffffff; padding:10px; font-size:13px;" onclick="submitInApproval('REJECT')">
-                  Tolak Pengajuan (Reject)
-                </button>
-              </div>
-            </div>
-
-            <div style="font-size:11px; color:#64748b; margin-top:14px;">
-              *Menyetujui pengajuan ini akan otomatis menambahkan <strong>Qty In</strong> ke kolom stok (Kolom R) pada sheet <strong>Database</strong>.
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-cancel" onclick="closeInApprovalModal()">Tutup</button>
-      </div>
-    </div>
-  </div>
-
 
           <div class="add-db-layout">
-            <!-- Kolom Kiri: Detail Barang Viewer (Kolom C-K kecuali L/Harga Beli, dan M-R) -->
             <div class="tx-info-card">
               <div class="tx-info-title">Detail Barang (Viewer / Hanya Baca)</div>
               <div class="tx-kv-list" id="inProductViewerList" style="max-height: 330px;">
@@ -1379,16 +1342,13 @@ tbody tr.clickable-db-row:hover {
               </div>
             </div>
 
-            <!-- Kolom Kanan: Input Qty Masuk & Kalkulasi Stok Baru -->
             <div class="tx-info-card" style="display:flex; flex-direction:column; justify-content:space-between;">
               <div>
                 <div class="tx-info-title">Input Jumlah Barang Masuk</div>
-
                 <div class="vertical-field" style="margin-bottom: 14px;">
                   <label for="inQtyMasukInput">Jumlah Barang Masuk (Qty) <span style="color:#dc2626;">*ANGKA</span></label>
                   <input type="text" id="inQtyMasukInput" inputmode="numeric" placeholder="0" oninput="onInQtyInput(this)" required>
                 </div>
-
                 <div class="vertical-field" style="background:#f0fdf4; padding:12px; border-radius:10px; border:1px solid #bbf7d0;">
                   <label for="inNewStockDisplay">Jumlah Stock Baru (Qty) <span class="badge-auto">STOK LAMA + MASUK</span></label>
                   <input type="text" id="inNewStockDisplay" readonly value="0" style="font-size:18px; font-weight:800; color:#15803d; background:#ffffff;">
@@ -1411,34 +1371,54 @@ tbody tr.clickable-db-row:hover {
       </form>
     </div>
   </div>
-      <form id="addDatabaseForm" onsubmit="submitAddDatabaseProduct(event)">
-        <div class="modal-body">
-          <div class="add-db-layout">
-            <!-- Kolom Kiri: Form Input Data Barang -->
-            <div class="tx-info-card">
-              <div class="tx-info-title">Informasi Produk Baru</div>
-              <div class="add-db-form-grid" id="addDbFieldsContainer"></div>
+
+  <!-- ================= MODAL VERIFIKASI BARANG MASUK (APPROVAL) ================= -->
+  <div class="modal-overlay" id="inApprovalModal">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h3 id="inApprovalTitle">Verifikasi Barang Masuk</h3>
+        <button class="btn-close" onclick="closeInApprovalModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="tx-detail-grid">
+          <div class="tx-info-card">
+            <div class="tx-info-title">Detail Pengajuan Barang Masuk</div>
+            <div class="tx-kv-list" id="inApprovalKvList"></div>
+          </div>
+
+          <div class="tx-info-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div class="tx-info-title">Keputusan Verifikasi (Maker-Checker)</div>
+              <div id="inApprovalStatusBadge" style="margin-bottom: 12px;"></div>
+
+              <div style="background:#ffffff; padding:12px; border-radius:8px; border:1px solid #e2e8f0; font-size:13px; margin-bottom:14px;">
+                <div style="margin-bottom:6px;"><strong>Diinput Oleh (Maker):</strong> <span id="inMakerName">-</span></div>
+                <div><strong>Admin Login Saat Ini:</strong> <span id="inCheckerName">-</span></div>
+              </div>
+
+              <div id="inApprovalLockAlert" style="display:none; padding:12px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:12px; color:#b91c1c; line-height:1.5;"></div>
+
+              <div id="inApprovalActionGroup" style="display:none; flex-direction:column; gap:10px; margin-top:12px;">
+                <button type="button" id="btnApproveIn" class="btn" style="background:#15803d; color:#ffffff; padding:12px; font-size:14px;" onclick="submitInApproval('SELESAI')">
+                  Setujui &amp; Tambahkan ke Stok Database
+                </button>
+                <button type="button" id="btnRejectIn" class="btn" style="background:#dc2626; color:#ffffff; padding:10px; font-size:13px;" onclick="submitInApproval('REJECT')">
+                  Tolak Pengajuan (Reject)
+                </button>
+              </div>
             </div>
 
-            <!-- Kolom Kanan: Upload 5 Foto Produk -->
-            <div class="tx-info-card">
-              <div class="tx-info-title">Upload Foto Produk (Link 1 – Link 5)</div>
-              <p style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
-                Nama file otomatis mengikuti <strong>&lt;Barcode&gt;_&lt;Article&gt;_1.jpg</strong> s/d <strong>_5.jpg</strong> di Google Drive.
-              </p>
-              <div class="product-photos-grid" id="addDbPhotosGrid"></div>
+            <div style="font-size:11px; color:#64748b; margin-top:14px;">
+              *Menyetujui pengajuan ini akan otomatis menambahkan <strong>Qty In</strong> ke kolom stok (Kolom R) pada sheet <strong>Database</strong>.
             </div>
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-cancel" onclick="closeAddDatabaseModal()">Batal</button>
-          <button type="submit" id="btnSubmitAddDb" class="btn btn-primary">Simpan Produk &amp; Foto</button>
-        </div>
-      </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeInApprovalModal()">Tutup</button>
+      </div>
     </div>
   </div>
-
-
   <!-- ================= MODAL FORM INPUT / EDIT DATA ================= -->
   <div class="modal-overlay" id="formModal">
     <div class="modal-card">
@@ -1793,7 +1773,7 @@ emptyEl.style.display = "block";
       if (currentSheet === "Pesanan") {
         const { order: orderIdx, status: statusIdx } = getOrderColumnIndexes(headers);
         const otherCols = [];
-        for (let c = 0; c < headers.length; c++) {
+        for (let c = 0; c !== headers.length; c++) {
           if (c !== orderIdx && c !== statusIdx) otherCols.push(c);
         }
 
@@ -1809,35 +1789,27 @@ emptyEl.style.display = "block";
           return;
         }
 
-              let bodyHtml = "";
-      rows.forEach((rowObj, idx) => {
-        const isDbSheet = (currentSheet === "Database");
-        const isInSheet = (currentSheet === "In");
-        const isClickable = isDbSheet || isInSheet;
-        const clickFn = isDbSheet
-          ? `openProductDetailModal(${idx})`
-          : (isInSheet ? `openInApprovalModal(${idx})` : "");
-        const rowTitle = isDbSheet
-          ? "Klik baris untuk melihat detail, edit deskripsi & kelola foto"
-          : (isInSheet ? "Klik baris untuk verifikasi barang masuk" : "");
-
-        bodyHtml += `<tr class="${isClickable ? "clickable-db-row" : ""}" ${isClickable ? `onclick="${clickFn}" title="${rowTitle}"` : ""}>`;
-        if (!hideRowActions) {
-          bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
-        }
-        visibleColIndexes.forEach(cIdx => {
-          const val = rowObj.data[cIdx] !== undefined ? rowObj.data[cIdx] : "";
-          bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
+        let bodyHtml = "";
+        rows.forEach((rowObj, idx) => {
+          const statusVal = rowObj.data[statusIdx] || "";
+          const orderNoVal = rowObj.data[orderIdx] || `BARIS-${rowObj.rowIndex}`;
+          const isPriority = String(statusVal).trim().toLowerCase() === "menunggu konfirmasi";
+          bodyHtml += `<tr class="${isPriority ? "priority-row" : ""}">`;
+          bodyHtml += `<td>${getStatusBadgeHtml(statusVal)}</td>`;
+          bodyHtml += `<td><button type="button" class="order-link-btn" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})" title="Klik untuk melihat detail transaksi & bukti transfer">${escapeHtml(orderNoVal)}</button></td>`;
+          otherCols.forEach(c => {
+            const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
+            bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
+          });
+          bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})">Proses</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
+          bodyHtml += `</tr>`;
         });
-        bodyHtml += `</tr>`;
-      });
-      tbody.innerHTML = bodyHtml;
+        tbody.innerHTML = bodyHtml;
+        return;
+      }
 
-
-      // Menu data berikut hanya menampilkan informasi; tombol Edit/Hapus disembunyikan.
       const hideRowActions = ["Database", "In", "Out", "User"].includes(currentSheet);
 
-      // Filter kolom yang ditampilkan (sembunyikan Harga Beli khusus di Database)
       const visibleColIndexes = [];
       headers.forEach((h, cIdx) => {
         const hLower = String(h || "").trim().toLowerCase();
@@ -1857,14 +1829,23 @@ emptyEl.style.display = "block";
 
       if (rows.length === 0) {
         const colSpan = visibleColIndexes.length + (hideRowActions ? 0 : 1);
-        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada baris data. Klik &quot;+ Tambah Data&quot; untuk mengisi.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada baris data.</td></tr>`;
         return;
       }
 
       let bodyHtml = "";
       rows.forEach((rowObj, idx) => {
         const isDbSheet = (currentSheet === "Database");
-        bodyHtml += `<tr class="${isDbSheet ? "clickable-db-row" : ""}" ${isDbSheet ? `onclick="openProductDetailModal(${idx})" title="Klik baris untuk melihat detail, edit deskripsi & kelola foto"` : ""}>`;
+        const isInSheet = (currentSheet === "In");
+        const isClickable = isDbSheet || isInSheet;
+        const clickFn = isDbSheet
+          ? `openProductDetailModal(${idx})`
+          : (isInSheet ? `openInApprovalModal(${idx})` : "");
+        const rowTitle = isDbSheet
+          ? "Klik baris untuk melihat detail, edit deskripsi & kelola foto"
+          : (isInSheet ? "Klik baris untuk verifikasi barang masuk" : "");
+
+        bodyHtml += `<tr class="${isClickable ? "clickable-db-row" : ""}" ${isClickable ? `onclick="${clickFn}" title="${rowTitle}"` : ""}>`;
         if (!hideRowActions) {
           bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
         }
@@ -2569,9 +2550,120 @@ pendingPhotoUploads = {};
       document.getElementById("addInModal").style.display = "none";
       selectedInDbRow = null;
     }
-      
+        // ================= LOGIKA VERIFIKASI BARANG MASUK (MAKER-CHECKER) =================
+    let activeInApprovalRow = null;
 
+    function openInApprovalModal(rowArrayIndex) {
+      const rowObj = currentRows[rowArrayIndex];
+      if (!rowObj) return;
 
+      activeInApprovalRow = rowObj;
+      const pbNo = rowObj.data[2] || `Baris ${rowObj.rowIndex}`;
+      const makerName = String(rowObj.data[14] || "").trim();
+      const statusRaw = String(rowObj.data[15] || "PROSES").trim();
+      const statusUpper = statusRaw.toUpperCase();
+
+      const checkerUsername = currentAdminUser ? String(currentAdminUser.username || "").trim() : "";
+      const checkerEmail = currentAdminUser ? String(currentAdminUser.email || "").trim() : "";
+
+      document.getElementById("inApprovalTitle").textContent = `Verifikasi Barang Masuk • ${pbNo}`;
+      document.getElementById("inMakerName").textContent = makerName || "-";
+      document.getElementById("inCheckerName").textContent = checkerUsername || checkerEmail || "-";
+
+      let badgeCls = "st-proses";
+      if (statusUpper === "SELESAI") badgeCls = "st-selesai";
+      else if (statusUpper === "REJECT" || statusUpper === "DITOLAK") badgeCls = "st-reject";
+      document.getElementById("inApprovalStatusBadge").innerHTML = `<span class="status-badge ${badgeCls}">${escapeHtml(statusRaw)}</span>`;
+
+      const kvList = document.getElementById("inApprovalKvList");
+      kvList.innerHTML = "";
+      currentHeaders.forEach((hName, cIdx) => {
+        const val = rowObj.data[cIdx] !== undefined && rowObj.data[cIdx] !== "" ? rowObj.data[cIdx] : "-";
+        const div = document.createElement("div");
+        div.className = "tx-kv-row";
+        div.innerHTML = `<span class="tx-kv-key">${escapeHtml(hName || `Kolom ${cIdx + 1}`)}</span><span class="tx-kv-val">${escapeHtml(val)}</span>`;
+        kvList.appendChild(div);
+      });
+
+      const lockAlert = document.getElementById("inApprovalLockAlert");
+      const actionGroup = document.getElementById("inApprovalActionGroup");
+
+      const userRole = currentAdminUser ? String(currentAdminUser.role || "").trim().toUpperCase() : "";
+      const hasApproverRole = Boolean(currentAdminUser && (currentAdminUser.isApprover || userRole === "APPROVER" || userRole === "YA"));
+
+      const isSameUser = makerName && (
+        makerName.toLowerCase() === checkerUsername.toLowerCase() ||
+        makerName.toLowerCase() === checkerEmail.toLowerCase()
+      );
+
+      if (statusUpper !== "PROSES") {
+        actionGroup.style.display = "none";
+        lockAlert.style.display = "block";
+        lockAlert.innerHTML = `Pengajuan ini sudah berstatus <strong>${escapeHtml(statusRaw)}</strong> dan terkunci (tidak dapat diproses ulang).`;
+      } else if (!hasApproverRole) {
+        actionGroup.style.display = "none";
+        lockAlert.style.display = "block";
+        lockAlert.innerHTML = `<strong>Akses Ditolak:</strong> Akun Anda (<strong>${escapeHtml(checkerUsername || checkerEmail)}</strong>) tidak terdaftar sebagai <strong>APPROVER</strong> pada sheet Admin.`;
+      } else if (isSameUser) {
+        actionGroup.style.display = "none";
+        lockAlert.style.display = "block";
+        lockAlert.innerHTML = `<strong>Akses Ditolak (Maker-Checker):</strong> Anda adalah pembuat pengajuan ini (<strong>${escapeHtml(makerName)}</strong>). Verifikasi harus dilakukan oleh Approver lain.`;
+      } else {
+        lockAlert.style.display = "none";
+        actionGroup.style.display = "flex";
+      }
+
+      document.getElementById("inApprovalModal").style.display = "flex";
+    }
+
+    async function submitInApproval(decision) {
+      if (!activeInApprovalRow) return;
+
+      const confirmMsg = decision === "SELESAI"
+        ? "Setujui barang masuk ini? Stok pada sheet Database (Kolom R) akan otomatis bertambah."
+        : "Tolak pengajuan barang masuk ini? Status akan dikunci menjadi REJECT dan stok Database tidak bertambah.";
+
+      if (!confirm(confirmMsg)) return;
+
+      const btnApprove = document.getElementById("btnApproveIn");
+      const btnReject = document.getElementById("btnRejectIn");
+      btnApprove.disabled = true;
+      btnReject.disabled = true;
+      btnApprove.textContent = "Memproses...";
+
+      const checkerName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "approveBarangMasuk",
+            rowIndex: activeInApprovalRow.rowIndex,
+            decision: decision,
+            checkerName: checkerName
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          closeInApprovalModal();
+          await refreshAllData();
+          alert(json.message);
+        } else {
+          alert(json.message || "Gagal memproses verifikasi.");
+        }
+      } catch (err) {
+        alert("Terjadi kesalahan koneksi saat memverifikasi barang masuk.");
+      } finally {
+        btnApprove.disabled = false;
+        btnReject.disabled = false;
+        btnApprove.textContent = "Setujui & Tambahkan ke Stok Database";
+      }
+    }
+
+    function closeInApprovalModal() {
+      document.getElementById("inApprovalModal").style.display = "none";
+      activeInApprovalRow = null;
+    }
 function filterTable() {
 const keyword = document.getElementById("searchInput").value.toLowerCase();
 const trs = document.querySelectorAll("#tableBody tr");
