@@ -4,10 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Admin - Sakha Store</title>
-  <!-- Library untuk Export Excel (.xlsx) dan PDF -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://cloudflare.com"></script>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -186,7 +185,6 @@
       min-height: 100vh;
     }
 
-    /* Sidebar Vertikal dengan Pembatas Garis Vertikal di Kanan */
     .sidebar {
       width: var(--sidebar-width);
       background-color: #ffffff;
@@ -364,24 +362,37 @@
       background: #f8fafc;
     }
 
-    /* 4 Status Cards Bagian Atas Utama */
+    /* 4 Status Cards Interaktif Bagian Atas Utama */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 16px;
-      margin-bottom: 26px;
+      margin-bottom: 24px;
     }
 
     .stat-card {
       background: var(--bg-card);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 18px 20px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
       border: 1px solid #e2e8f0;
       border-top: 4px solid var(--primary);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      position: relative;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 18px -5px rgba(15, 23, 42, 0.12);
+    }
+
+    .stat-card.active-filter {
+      box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.25);
+      background: #f8fafc;
     }
 
     .stat-card.warning { border-top-color: var(--warning); }
@@ -389,17 +400,32 @@
     .stat-card.purple { border-top-color: var(--purple); }
     .stat-card.success { border-top-color: var(--success); }
 
+    .stat-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
     .stat-title {
       font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
       color: var(--text-muted);
       letter-spacing: 0.4px;
-      margin-bottom: 8px;
+    }
+
+    .stat-click-hint {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: #f1f5f9;
+      color: #475569;
     }
 
     .stat-value {
-      font-size: 28px;
+      font-size: 30px;
       font-weight: 800;
       color: var(--text-dark);
     }
@@ -407,316 +433,449 @@
     .stat-sub {
       font-size: 11px;
       color: var(--text-muted);
-      margin-top: 4px;
+      margin-top: 6px;
     }
 
-    /* Panel Data Sheet & Toolbar */
-    .data-panel {
-      background: var(--bg-card);
-      border-radius: 14px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-      overflow: hidden;
-    }
-
-    .panel-header {
-      padding: 18px 22px;
-      border-bottom: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 14px;
+    /* Panel Rincian Pesanan dari Klik Kartu Dashboard */
+    .dashboard-detail-panel {
       background: #ffffff;
-    }
-
-    .panel-title-group h2 {
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--text-dark);
-    }
-
-    .panel-title-group span {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .panel-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .search-box input {
-      padding: 9px 14px;
-      border: 1.5px solid var(--border-color);
-      border-radius: 8px;
-      font-size: 13px;
-      width: 240px;
-    }
-
-    .search-box input:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
-
-    .btn-excel {
-      background-color: #15803d;
-      color: #ffffff;
-    }
-
-    .btn-excel:hover {
-      background-color: #166534;
-    }
-
-    .btn-pdf {
-      background-color: #b91c1c;
-      color: #ffffff;
-    }
-
-    .btn-pdf:hover {
-      background-color: #991b1b;
-    }
-
-    .btn-add {
-      background-color: var(--primary);
-      color: #ffffff;
-    }
-
-    .btn-add:hover {
-      background-color: var(--primary-hover);
-    }
-
-    /* Table Styles */
-    .table-container {
-      width: 100%;
-      overflow-x: auto;
-      max-height: 560px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-
-    thead th {
-      background-color: #1e293b;
-      color: #ffffff;
-      font-weight: 600;
-      text-align: left;
-      padding: 12px 14px;
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      white-space: nowrap;
-    }
-
-    tbody td {
-      padding: 10px 14px;
-      border-bottom: 1px solid #e2e8f0;
-      color: #334155;
-      white-space: nowrap;
-      max-width: 280px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    tbody tr:hover {
-      background-color: #f8fafc;
-    }
-
-    .action-cell {
-      display: flex;
-      gap: 6px;
-    }
-
-    .btn-edit-row {
-      background: #eff6ff;
-      color: var(--primary);
-      border: 1px solid #bfdbfe;
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-edit-row:hover {
-      background: var(--primary);
-      color: #ffffff;
-    }
-
-    .btn-delete-row {
-      background: #fef2f2;
-      color: #dc2626;
-      border: 1px solid #fecaca;
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-delete-row:hover {
-      background: #dc2626;
-      color: #ffffff;
-    }
-
-    .loading-state, .empty-state {
-      padding: 48px 20px;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 14px;
-      font-weight: 500;
-    }
-
-    /* ================= MODAL FORM INPUT / EDIT VERTIKAL MODERN ================= */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(2px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 50;
-    }
-
-    .modal-card {
-      background: #ffffff;
-      width: 100%;
-      max-width: 540px;
       border-radius: 16px;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
-      display: flex;
-      flex-direction: column;
-      max-height: 90vh;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+      margin-bottom: 26px;
       overflow: hidden;
+      display: none;
+      animation: slideDown 0.25s ease-out;
     }
 
-    .modal-header {
-      padding: 18px 24px;
-      border-bottom: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #f8fafc;
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-
-    .modal-header h3 {
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--text-dark);
-    }
-
-    .btn-close {
-      background: transparent;
-      border: none;
-      font-size: 22px;
-      color: var(--text-muted);
-      cursor: pointer;
-      line-height: 1;
-    }
-
-    .modal-body {
-      padding: 22px 24px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .vertical-field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .vertical-field label {
-      font-size: 12px;
-      font-weight: 700;
-      color: #334155;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .badge-readonly {
-      font-size: 10px;
-      background: #e2e8f0;
-      color: #475569;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 700;
-    }
-
-    .badge-auto {
-      font-size: 10px;
-      background: #dbeafe;
-      color: #1e40af;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 700;
-    }
-
-    .vertical-field input, .vertical-field select, .vertical-field textarea {
-      width: 100%;
-      padding: 10px 13px;
-      border: 1.5px solid var(--border-color);
-      border-radius: 8px;
-      font-size: 14px;
-      color: var(--text-dark);
-    }
-
-    .vertical-field input[readonly] {
-      background-color: #f1f5f9;
-      color: #64748b;
-      cursor: not-allowed;
-      border-color: #e2e8f0;
-    }
-
-    .vertical-field input:focus:not([readonly]), .vertical-field select:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
-    }
-
-    .modal-footer {
-      padding: 16px 24px;
-      border-top: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      background: #f8fafc;
-    }
-
-    .btn-cancel {
-      background: #e2e8f0;
-      color: #334155;
-    }
-
-    @media (max-width: 768px) {
-      .layout-wrapper {
-        flex-direction: column;
-      }
-      .sidebar {
-        width: 100%;
-        height: auto;
-        position: relative;
-        border-right: none;
-        border-bottom: 2px solid #cbd5e1;
-      }
-      .search-box input {
-        width: 100%;
-      }
-    }
-  </style>
-</head>
+.detail-panel-header {
+padding: 16px 22px;
+background: linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%);
+color: #ffffff;
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 10px;
+}
+.detail-panel-header h3 {
+font-size: 16px;
+font-weight: 700;
+display: flex;
+align-items: center;
+gap: 10px;
+}
+.detail-panel-count {
+background: rgba(255, 255, 255, 0.2);
+padding: 2px 10px;
+border-radius: 99px;
+font-size: 12px;
+}
+.btn-close-panel {
+background: rgba(255, 255, 255, 0.15);
+color: #ffffff;
+border: 1px solid rgba(255, 255, 255, 0.3);
+padding: 6px 12px;
+border-radius: 8px;
+font-size: 12px;
+font-weight: 600;
+cursor: pointer;
+}
+.btn-close-panel:hover {
+background: rgba(255, 255, 255, 0.28);
+}
+/* Panel Data Sheet & Toolbar */
+.data-panel {
+background: var(--bg-card);
+border-radius: 14px;
+border: 1px solid #e2e8f0;
+box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+overflow: hidden;
+}
+.panel-header {
+padding: 18px 22px;
+border-bottom: 1px solid #e2e8f0;
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 14px;
+background: #ffffff;
+}
+.panel-title-group h2 {
+font-size: 18px;
+font-weight: 700;
+color: var(--text-dark);
+}
+.panel-title-group span {
+font-size: 12px;
+color: var(--text-muted);
+}
+.panel-actions {
+display: flex;
+align-items: center;
+gap: 8px;
+flex-wrap: wrap;
+}
+.search-box input {
+padding: 9px 14px;
+border: 1.5px solid var(--border-color);
+border-radius: 8px;
+font-size: 13px;
+width: 240px;
+}
+.search-box input:focus {
+outline: none;
+border-color: var(--primary);
+}
+.btn-excel { background-color: #15803d; color: #ffffff; }
+.btn-excel:hover { background-color: #166534; }
+.btn-pdf { background-color: #b91c1c; color: #ffffff; }
+.btn-pdf:hover { background-color: #991b1b; }
+.btn-add { background-color: var(--primary); color: #ffffff; }
+.btn-add:hover { background-color: var(--primary-hover); }
+/* Table Styles Modern */
+.table-container {
+width: 100%;
+overflow-x: auto;
+max-height: 560px;
+}
+table {
+width: 100%;
+border-collapse: collapse;
+font-size: 13px;
+}
+thead th {
+background-color: #1e293b;
+color: #ffffff;
+font-weight: 600;
+text-align: left;
+padding: 12px 14px;
+position: sticky;
+top: 0;
+z-index: 2;
+white-space: nowrap;
+}
+tbody td {
+padding: 11px 14px;
+border-bottom: 1px solid #e2e8f0;
+color: #334155;
+white-space: nowrap;
+max-width: 280px;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+tbody tr:hover {
+background-color: #f8fafc;
+}
+tbody tr.priority-row {
+background-color: #fffbeb;
+}
+tbody tr.priority-row:hover {
+background-color: #fef3c7;
+}
+/* Status Badges */
+.status-badge {
+display: inline-flex;
+align-items: center;
+gap: 5px;
+padding: 4px 10px;
+border-radius: 99px;
+font-size: 11px;
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: 0.3px;
+}
+.st-menunggu { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+.st-proses { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.st-dikirim { background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe; }
+.st-selesai { background: #d1fae5; color: #047857; border: 1px solid #a7f3d0; }
+.st-reject { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+.st-default { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+/* Link Nomor Pesanan */
+.order-link-btn {
+background: #eff6ff;
+color: #1d4ed8;
+border: 1px solid #bfdbfe;
+padding: 5px 11px;
+border-radius: 7px;
+font-weight: 700;
+font-size: 12px;
+cursor: pointer;
+transition: all 0.15s;
+display: inline-flex;
+align-items: center;
+gap: 5px;
+}
+.order-link-btn:hover {
+background: #1d4ed8;
+color: #ffffff;
+border-color: #1d4ed8;
+}
+.action-cell {
+display: flex;
+gap: 6px;
+}
+.btn-edit-row {
+background: #eff6ff;
+color: var(--primary);
+border: 1px solid #bfdbfe;
+padding: 5px 10px;
+border-radius: 6px;
+font-size: 12px;
+font-weight: 600;
+cursor: pointer;
+}
+.btn-edit-row:hover {
+background: var(--primary);
+color: #ffffff;
+}
+.btn-delete-row {
+background: #fef2f2;
+color: #dc2626;
+border: 1px solid #fecaca;
+padding: 5px 10px;
+border-radius: 6px;
+font-size: 12px;
+font-weight: 600;
+cursor: pointer;
+}
+.btn-delete-row:hover {
+background: #dc2626;
+color: #ffffff;
+}
+.loading-state, .empty-state {
+padding: 48px 20px;
+text-align: center;
+color: var(--text-muted);
+font-size: 14px;
+font-weight: 500;
+}
+/* ================= MODAL UMUM & MODAL DETAIL TRANSAKSI ================= */
+.modal-overlay {
+position: fixed;
+inset: 0;
+background: rgba(15, 23, 42, 0.6);
+backdrop-filter: blur(3px);
+display: none;
+align-items: center;
+justify-content: center;
+padding: 20px;
+z-index: 50;
+}
+.modal-card {
+background: #ffffff;
+width: 100%;
+max-width: 540px;
+border-radius: 16px;
+box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+display: flex;
+flex-direction: column;
+max-height: 92vh;
+overflow: hidden;
+}
+.modal-card.modal-xl {
+max-width: 900px;
+}
+.modal-header {
+padding: 18px 24px;
+border-bottom: 1px solid #e2e8f0;
+display: flex;
+justify-content: space-between;
+align-items: center;
+background: #f8fafc;
+}
+.modal-header h3 {
+font-size: 17px;
+font-weight: 700;
+color: var(--text-dark);
+}
+.btn-close {
+background: transparent;
+border: none;
+font-size: 24px;
+color: var(--text-muted);
+cursor: pointer;
+line-height: 1;
+}
+.modal-body {
+padding: 22px 24px;
+overflow-y: auto;
+display: flex;
+flex-direction: column;
+gap: 14px;
+}
+.tx-detail-grid {
+display: grid;
+grid-template-columns: 1.35fr 1fr;
+gap: 22px;
+}
+.tx-info-card {
+background: #f8fafc;
+border: 1px solid #e2e8f0;
+border-radius: 12px;
+padding: 16px;
+}
+.tx-info-title {
+font-size: 12px;
+font-weight: 800;
+text-transform: uppercase;
+color: var(--primary);
+letter-spacing: 0.5px;
+margin-bottom: 12px;
+padding-bottom: 8px;
+border-bottom: 1px solid #e2e8f0;
+}
+.tx-kv-list {
+display: flex;
+flex-direction: column;
+gap: 8px;
+max-height: 360px;
+overflow-y: auto;
+padding-right: 4px;
+}
+.tx-kv-row {
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+gap: 12px;
+padding: 6px 8px;
+background: #ffffff;
+border-radius: 7px;
+border: 1px solid #f1f5f9;
+font-size: 13px;
+}
+.tx-kv-key {
+color: var(--text-muted);
+font-weight: 600;
+flex-shrink: 0;
+max-width: 45%;
+}
+.tx-kv-val {
+color: var(--text-dark);
+font-weight: 600;
+text-align: right;
+word-break: break-word;
+}
+.proof-box {
+background: #f8fafc;
+border: 1px solid #e2e8f0;
+border-radius: 12px;
+padding: 16px;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+min-height: 240px;
+text-align: center;
+}
+.proof-box img {
+max-width: 100%;
+max-height: 310px;
+border-radius: 10px;
+border: 1px solid #cbd5e1;
+box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+cursor: zoom-in;
+object-fit: contain;
+}
+.status-action-panel {
+margin-top: 16px;
+background: #eff6ff;
+border: 1.5px solid #bfdbfe;
+border-radius: 12px;
+padding: 16px;
+}
+.status-action-panel.locked-panel {
+background: #f1f5f9;
+border-color: #cbd5e1;
+}
+.resi-input-group {
+margin-top: 12px;
+padding: 12px;
+background: #ffffff;
+border-radius: 8px;
+border: 1px solid #93c5fd;
+display: none;
+}
+.vertical-field {
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+.vertical-field label {
+font-size: 12px;
+font-weight: 700;
+color: #334155;
+text-transform: uppercase;
+letter-spacing: 0.3px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+}
+.badge-readonly {
+font-size: 10px;
+background: #e2e8f0;
+color: #475569;
+padding: 2px 6px;
+border-radius: 4px;
+font-weight: 700;
+}
+.badge-auto {
+font-size: 10px;
+background: #dbeafe;
+color: #1e40af;
+padding: 2px 6px;
+border-radius: 4px;
+font-weight: 700;
+}
+.vertical-field input, .vertical-field select, .vertical-field textarea {
+width: 100%;
+padding: 10px 13px;
+border: 1.5px solid var(--border-color);
+border-radius: 8px;
+font-size: 14px;
+color: var(--text-dark);
+}
+.vertical-field input[readonly] {
+background-color: #f1f5f9;
+color: #64748b;
+cursor: not-allowed;
+border-color: #e2e8f0;
+}
+.modal-footer {
+padding: 16px 24px;
+border-top: 1px solid #e2e8f0;
+display: flex;
+justify-content: flex-end;
+gap: 10px;
+background: #f8fafc;
+}
+.btn-cancel {
+background: #e2e8f0;
+color: #334155;
+}
+@media (max-width: 820px) {
+.tx-detail-grid {
+grid-template-columns: 1fr;
+}
+.layout-wrapper {
+flex-direction: column;
+}
+.sidebar {
+width: 100%;
+height: auto;
+position: relative;
+border-right: none;
+border-bottom: 2px solid #cbd5e1;
+}
+.search-box input {
+width: 100%;
+}
+}
 <body>
 
   <!-- ================= HALAMAN LOGIN ================= -->
@@ -732,8 +891,8 @@
 
       <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="form-group">
-          <label for="loginIdentity">Email atau Username</label>
-          <input type="text" id="loginIdentity" class="form-control" placeholder="Masukkan email atau username" required>
+          Email atau Username</label>
+          
         </div>
         <div class="form-group">
           <label for="loginPassword">Password</label>
@@ -748,7 +907,6 @@
   <section id="appSection">
     <div class="layout-wrapper">
       
-      <!-- Menu Kiri Vertikal Kebawah dengan Pembatas Garis Vertikal di Kanan -->
       <aside class="sidebar">
         <div class="sidebar-brand">
           <div class="sidebar-brand-logo" id="sidebarLogoBox">
@@ -791,37 +949,68 @@
         </div>
       </aside>
 
-      <!-- Konten Utama -->
       <main class="main-content">
         <div class="topbar">
           <div>
             <h1>Dashboard Manajemen Penjualan</h1>
-            <p>Ringkasan status pesanan real-time & pengelolaan data operasional Sakha Store</p>
+            <p>Klik kartu status di bawah untuk melihat rincian pesanan secara instan</p>
           </div>
           <button class="btn btn-refresh" onclick="refreshAllData()">Segarkan Data</button>
         </div>
 
-        <!-- Bagian Atas Utama: 4 Kartu Status Pesanan (Kolom W Sheet Pesanan) -->
+        <!-- 4 Kartu Status Pesanan Interaktif -->
         <div class="stats-grid">
-          <div class="stat-card warning">
-            <div class="stat-title">Menunggu Konfirmasi</div>
+          <div class="stat-card warning" id="cardMenunggu" onclick="openStatusDetailPanel('Menunggu Konfirmasi', this)">
+            <div class="stat-header-row">
+              <div class="stat-title">Menunggu Konfirmasi</div>
+              <span class="stat-click-hint">Lihat Rincian</span>
+            </div>
             <div class="stat-value" id="countMenunggu">-</div>
-            <div class="stat-sub">Sheet Pesanan • Kolom W</div>
+            <div class="stat-sub">Prioritas teratas • Klik untuk detail</div>
           </div>
-          <div class="stat-card info">
-            <div class="stat-title">Proses</div>
+
+          <div class="stat-card info" id="cardProses" onclick="openStatusDetailPanel('Proses', this)">
+            <div class="stat-header-row">
+              <div class="stat-title">Proses</div>
+              <span class="stat-click-hint">Lihat Rincian</span>
+            </div>
             <div class="stat-value" id="countProses">-</div>
-            <div class="stat-sub">Sheet Pesanan • Kolom W</div>
+            <div class="stat-sub">Siap dikemas • Klik untuk detail</div>
           </div>
-          <div class="stat-card purple">
-            <div class="stat-title">Sedang Dikirim</div>
+
+          <div class="stat-card purple" id="cardDikirim" onclick="openStatusDetailPanel('Sedang Dikirim', this)">
+            <div class="stat-header-row">
+              <div class="stat-title">Sedang Dikirim</div>
+              <span class="stat-click-hint">Lihat Rincian</span>
+            </div>
             <div class="stat-value" id="countDikirim">-</div>
-            <div class="stat-sub">Sheet Pesanan • Kolom W</div>
+            <div class="stat-sub">Dalam ekspedisi • Klik untuk detail</div>
           </div>
-          <div class="stat-card success">
-            <div class="stat-title">Selesai</div>
+
+          <div class="stat-card success" id="cardSelesai" onclick="openStatusDetailPanel('Selesai', this)">
+            <div class="stat-header-row">
+              <div class="stat-title">Selesai</div>
+              <span class="stat-click-hint">Lihat Rincian</span>
+            </div>
             <div class="stat-value" id="countSelesai">-</div>
-            <div class="stat-sub">Sheet Pesanan • Kolom W</div>
+            <div class="stat-sub">Transaksi tuntas • Klik untuk detail</div>
+          </div>
+        </div>
+
+        <!-- Panel Rincian Modern saat Kartu Status Diklik -->
+        <div class="dashboard-detail-panel" id="dashboardDetailPanel">
+          <div class="detail-panel-header">
+            <h3>
+              <span id="detailPanelTitle">Rincian Pesanan</span>
+              <span class="detail-panel-count" id="detailPanelCount">0 Pesanan</span>
+            </h3>
+            <button class="btn-close-panel" onclick="closeStatusDetailPanel()">Tutup Rincian &times;</button>
+          </div>
+          <div class="table-container" style="max-height: 360px;">
+            <table>
+              <thead id="detailPanelHead"></thead>
+              <tbody id="detailPanelBody"></tbody>
+            </table>
           </div>
         </div>
 
@@ -856,7 +1045,62 @@
     </div>
   </section>
 
-  <!-- ================= MODAL INPUT / EDIT DATA VERTIKAL MODERN ================= -->
+  <!-- ================= MODAL DETAIL TRANSAKSI & BUKTI TRANSFER ================= -->
+  <div class="modal-overlay" id="orderDetailModal">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h3 id="txModalTitle">Detail Transaksi Pesanan</h3>
+        <button class="btn-close" onclick="closeOrderDetailModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="tx-detail-grid">
+          <div class="tx-info-card">
+            <div class="tx-info-title">Informasi Lengkap Pesanan</div>
+            <div class="tx-kv-list" id="txKeyValueList"></div>
+          </div>
+
+          <div>
+            <div class="tx-info-title">Bukti Transfer (Google Drive)</div>
+            <div class="proof-box" id="txProofContainer">
+              <span style="color:#64748b; font-size:13px;">Memuat bukti transfer...</span>
+            </div>
+
+            <div class="status-action-panel" id="txStatusActionPanel">
+              <div class="vertical-field">
+                <label>Status Pesanan Saat Ini & Tindak Lanjut</label>
+                <div id="txCurrentStatusBadge" style="margin-bottom: 6px;"></div>
+                <select id="txNextStatusSelect" onchange="onNextStatusChange()"></select>
+              </div>
+
+              <div class="resi-input-group" id="txResiGroup">
+                <div class="vertical-field">
+                  <label>Nomor Resi Pengiriman <span style="color:#dc2626;">*WAJIB DIISI</span></label>
+                  <input type="text" id="txResiInput" placeholder="Masukkan nomor resi ekspedisi...">
+                </div>
+                <p style="font-size:11px; color:#1e40af; margin-top:6px;">
+                  *Otomatis mencatat data pengiriman ini ke sheet <strong>Out</strong>.
+                </p>
+              </div>
+
+              <div id="txRejectWarning" style="display:none; margin-top:10px; padding:10px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:12px; color:#b91c1c;">
+                <strong>Perhatian:</strong> Memilih <strong>Reject</strong> akan mengunci status pesanan secara permanen dan mengembalikan Qty barang ke <strong>Database</strong>.
+              </div>
+
+              <div id="txLockedNotice" style="display:none; font-size:12px; color:#475569; margin-top:6px; font-weight:600;">
+                Status pesanan ini sudah final dan terkunci (tidak dapat diubah kembali).
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeOrderDetailModal()">Tutup</button>
+        <button type="button" id="btnSubmitOrderStatus" class="btn btn-primary" onclick="submitOrderStatusUpdate()">Simpan Perubahan Status</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL FORM INPUT / EDIT DATA ================= -->
   <div class="modal-overlay" id="formModal">
     <div class="modal-card">
       <div class="modal-header">
@@ -864,9 +1108,7 @@
         <button class="btn-close" onclick="closeFormModal()">&times;</button>
       </div>
       <form id="dynamicSheetForm" onsubmit="submitRowForm(event)">
-        <div class="modal-body" id="modalFieldsContainer">
-          <!-- Field vertikal akan dirender otomatis sesuai header kolom sheet -->
-        </div>
+        <div class="modal-body" id="modalFieldsContainer"></div>
         <div class="modal-footer">
           <button type="button" class="btn btn-cancel" onclick="closeFormModal()">Batal</button>
           <button type="submit" id="btnSaveRow" class="btn btn-primary">Simpan Data</button>
@@ -876,22 +1118,15 @@
   </div>
 
   <script>
-    // =========================================================================
-    // KONFIGURASI URL WEB APP GOOGLE APPS SCRIPT ANDA
-    // =========================================================================
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzwhaUmEXL9qGIUHXe4IU9pSp8btwa_xX3mHewm2B0G9WadASJtHAYF88gVA9Fo0YKF/exec";
+    const SCRIPT_URL = "https://google.com";
 
-    // =========================================================================
-    // KONFIGURASI KOLOM READ-ONLY (DIKUNCI) SAAT EDIT PER SHEET
-    // Index kolom dimulai dari 0 (0 = Kolom A, 1 = Kolom B, 2 = Kolom C, dst.)
-    // =========================================================================
     const READONLY_COLUMNS_BY_SHEET = {
-      "Database": [0],       // Kolom A (ID/Kode Barang) dikunci saat edit
-      "In": [0],             // Kolom A (ID Barang Masuk) dikunci saat edit
-      "Pesanan": [0, 1],     // Kolom A (ID Pesanan) & Kolom B (Tgl/User) dikunci saat edit
-      "Out": [0],            // Kolom A (ID Barang Keluar) dikunci saat edit
-      "Ongkir": [0],         // Kolom A (ID Ongkir) dikunci saat edit
-      "User": [0, 1]         // Kolom A & B (ID/Email Pembeli) dikunci saat edit
+      "Database":,
+      "In":,
+      "Pesanan":,
+      "Out":,
+      "Ongkir":,
+      "User": [0, 1]
     };
 
     const SHEET_ID_PREFIX = {
@@ -909,6 +1144,11 @@
     let currentRows = [];
     let editingRowIndex = null;
     let currentAdminUser = null;
+
+    let pesananHeadersCache = [];
+    let pesananRowsCache = [];
+    let activeSelectedOrderRow = null;
+    let activeDashboardFilterStatus = null;
 
     window.addEventListener("DOMContentLoaded", () => {
       loadLogoFromDrive();
@@ -946,24 +1186,13 @@
       const btnSubmit = document.getElementById("btnLoginSubmit");
 
       errorBox.style.display = "none";
-
-      if (!SCRIPT_URL || SCRIPT_URL.includes("MASUKKAN_URL")) {
-        errorBox.textContent = "Harap isi SCRIPT_URL dengan URL Web App Google Apps Script Anda terlebih dahulu.";
-        errorBox.style.display = "block";
-        return;
-      }
-
       btnSubmit.disabled = true;
       btnSubmit.textContent = "Memverifikasi Akun...";
 
       try {
         const res = await fetch(SCRIPT_URL, {
           method: "POST",
-          body: JSON.stringify({
-            action: "login",
-            identity: identity,
-            password: password
-          })
+          body: JSON.stringify({ action: "login", identity, password })
         });
         const json = await res.json();
 
@@ -999,9 +1228,15 @@
       document.getElementById("loginPassword").value = "";
     }
 
-    function refreshAllData() {
-      loadOrderStatusSummary();
-      loadSheetData(currentSheet);
+    async function refreshAllData() {
+      await Promise.all([
+        loadOrderStatusSummary(),
+        fetchPesananCache(),
+        loadSheetData(currentSheet)
+      ]);
+      if (activeDashboardFilterStatus) {
+        renderStatusDetailPanel(activeDashboardFilterStatus);
+      }
     }
 
     async function loadOrderStatusSummary() {
@@ -1019,385 +1254,624 @@
       }
     }
 
-    function selectMenu(btnElement) {
-      document.querySelectorAll(".menu-item").forEach(el => el.classList.remove("active"));
-      btnElement.classList.add("active");
-
-      currentSheet = btnElement.getAttribute("data-sheet");
-      currentMenuTitle = btnElement.getAttribute("data-title");
-
-      document.getElementById("activeMenuTitle").textContent = currentMenuTitle;
-      document.getElementById("activeSheetSubtitle").textContent = `Sumber data: Sheet "${currentSheet}"`;
-      document.getElementById("searchInput").value = "";
-
-      loadSheetData(currentSheet);
-    }
-
-    async function loadSheetData(sheetName) {
-      const loadingEl = document.getElementById("tableLoading");
-      const emptyEl = document.getElementById("tableEmpty");
-      const wrapperEl = document.getElementById("tableWrapper");
-
-      loadingEl.style.display = "block";
-      emptyEl.style.display = "none";
-      wrapperEl.style.display = "none";
-
+    async function fetchPesananCache() {
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=getSheetData&sheet=${encodeURIComponent(sheetName)}`);
+        const res = await fetch(`${SCRIPT_URL}?action=getSheetData&sheet=Pesanan`);
         const json = await res.json();
-
-        loadingEl.style.display = "none";
-
-        if (!json.success) {
-          emptyEl.textContent = json.message || "Gagal memuat data.";
-          emptyEl.style.display = "block";
-          return;
+        if (json.success) {
+          pesananHeadersCache = json.headers || [];
+          pesananRowsCache = sortOrdersByPriority(json.rows || []);
         }
-
-        currentHeaders = json.headers || [];
-        currentRows = json.rows || [];
-
-        if (currentHeaders.length === 0) {
-          emptyEl.textContent = `Sheet "${sheetName}" belum memiliki header kolom.`;
-          emptyEl.style.display = "block";
-          return;
-        }
-
-        renderTable(currentHeaders, currentRows);
-        wrapperEl.style.display = "block";
       } catch (err) {
-        loadingEl.style.display = "none";
-        emptyEl.textContent = "Gagal terhubung ke Google Spreadsheet.";
-        emptyEl.style.display = "block";
+        console.error("Gagal memuat cache Pesanan:", err);
       }
     }
 
-    function renderTable(headers, rows) {
-      const thead = document.getElementById("tableHead");
-      const tbody = document.getElementById("tableBody");
+    function getStatusPriority(statusStr) {
+      const s = String(statusStr || "").trim().toLowerCase();
+      if (s === "menunggu konfirmasi") return 1;
+      if (s === "proses") return 2;
+      if (s === "sedang dikirim") return 3;
+      if (s === "selesai") return 4;
+      if (s === "reject" || s === "ditolak") return 5;
+      return 6;
+    }
 
-      let headHtml = "<tr><th>Aksi</th>";
-      headers.forEach(h => {
-        headHtml += `<th>${escapeHtml(h)}</th>`;
+    function sortOrdersByPriority(rows) {
+      return [...rows].sort((a, b) => {
+        const pA = getStatusPriority(a.data[22]);
+        const pB = getStatusPriority(b.data[22]);
+        if (pA !== pB) return pA - pB;
+        return b.rowIndex - a.rowIndex;
       });
-      headHtml += "</tr>";
+    }
+
+    function getStatusBadgeHtml(statusText) {
+      const raw = String(statusText || "-").trim();
+      const s = raw.toLowerCase();
+      let cls = "st-default";
+      if (s === "menunggu konfirmasi") cls = "st-menunggu";
+      else if (s === "proses") cls = "st-proses";
+      else if (s === "sedang dikirim") cls = "st-dikirim";
+      else if (s === "selesai") cls = "st-selesai";
+      else if (s === "reject" || s === "ditolak") cls = "st-reject";
+      return `<span class="status-badge ${cls}">${escapeHtml(raw)}</span>`;
+    }
+
+    async function openStatusDetailPanel(statusLabel, cardEl) {
+      document.querySelectorAll(".stat-card").forEach(c => c.classList.remove("active-filter"));
+      if (cardEl) cardEl.classList.add("active-filter");
+
+      activeDashboardFilterStatus = statusLabel;
+      if (pesananRowsCache.length === 0) {
+        await fetchPesananCache();
+      }
+      renderStatusDetailPanel(statusLabel);
+    }
+
+    function renderStatusDetailPanel(statusLabel) {
+      const panel = document.getElementById("dashboardDetailPanel");
+      const titleEl = document.getElementById("detailPanelTitle");
+      const countEl = document.getElementById("detailPanelCount");
+      const thead = document.getElementById("detailPanelHead");
+      const tbody = document.getElementById("detailPanelBody");
+
+      const target = statusLabel.toLowerCase();
+      const filtered = pesananRowsCache.filter(r =>
+        String(r.data[22] || "").trim().toLowerCase() === target
+      );
+
+      titleEl.textContent = `Rincian Pesanan: ${statusLabel}`;
+      countEl.textContent = `${filtered.length} Pesanan`;
+
+      const headers = pesananHeadersCache;
+      const otherCols = [];
+      for (let c = 0; c < headers.length; c++) {
+        if (c !== 0 && c !== 22) otherCols.push(c);
+      }
+
+      let headHtml = `<tr>
+        <th>${escapeHtml(headers[22] || "Status Pesanan")}</th>
+        <th>${escapeHtml(headers[0] || "Nomor Pesanan")}</th>`;
+      otherCols.forEach(c => {
+        headHtml += `<th>${escapeHtml(headers[c])}</th>`;
+      });
+      headHtml += `</tr>`;
       thead.innerHTML = headHtml;
 
-      if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada baris data. Klik "+ Tambah Data" untuk mengisi.</td></tr>`;
-        return;
-      }
-
-      let bodyHtml = "";
-      rows.forEach((rowObj, idx) => {
-        bodyHtml += `<tr>`;
-        bodyHtml += `<td>
-          <div class="action-cell">
-            <button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button>
-            <button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button>
-          </div>
-        </td>`;
-        for (let c = 0; c < headers.length; c++) {
-          const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
-          bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
-        }
-        bodyHtml += `</tr>`;
-      });
-      tbody.innerHTML = bodyHtml;
-    }
-
-    function filterTable() {
-      const keyword = document.getElementById("searchInput").value.toLowerCase();
-      const trs = document.querySelectorAll("#tableBody tr");
-      trs.forEach(tr => {
-        const text = tr.textContent.toLowerCase();
-        tr.style.display = text.includes(keyword) ? "" : "none";
-      });
-    }
-
-    function getClientTimestamp() {
-      const now = new Date();
-      const pad = n => String(n).padStart(2, "0");
-      return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-    }
-
-    function getNextClientPreviewId() {
-      const prefix = SHEET_ID_PREFIX[currentSheet] || "ID-";
-      let maxNum = 0;
-      currentRows.forEach(r => {
-        const val = String(r.data[0] || "");
-        const match = val.match(/(\d+)$/);
-        if (match) {
-          const num = parseInt(match[1], 10);
-          if (num > maxNum) maxNum = num;
-        }
-      });
-      return prefix + String(maxNum + 1).padStart(4, "0");
-    }
-
-    // Membuka Form Input / Edit Vertikal Modern dengan Auto-Fill & Read-Only
-    function openFormModal(rowArrayIndex) {
-      const modal = document.getElementById("formModal");
-      const container = document.getElementById("modalFieldsContainer");
-      const modalTitle = document.getElementById("modalTitle");
-
-      container.innerHTML = "";
-      let existingValues = [];
-      const isEditMode = (rowArrayIndex !== null && currentRows[rowArrayIndex]);
-
-      if (isEditMode) {
-        editingRowIndex = currentRows[rowArrayIndex].rowIndex;
-        existingValues = currentRows[rowArrayIndex].data;
-        modalTitle.textContent = `Edit Data - ${currentMenuTitle} (Baris ${editingRowIndex})`;
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${headers.length}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada pesanan dengan status "${escapeHtml(statusLabel)}".</td></tr>`;
       } else {
-        editingRowIndex = null;
-        modalTitle.textContent = `Tambah Data Baru - ${currentMenuTitle}`;
-      }
+        let bodyHtml = "";
+        filtered.forEach(rowObj => {
+          const statusVal = rowObj.data[22] || "";
+          const orderNoVal = rowObj.data[0] || `BARIS-${rowObj.rowIndex}`;
+          bodyHtml += `<tr>
+            <td>${getStatusBadgeHtml(statusVal)}</td>
+            <td>
+              <button type="button" class="order-link-btn" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})" title="Klik untuk detail transaksi & bukti transfer">
+                ${escapeHtml(orderNoVal)}
+              </button>
+            </td>`;
+          otherCols.forEach(c => {
+            const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
+bodyHtml += <td title="${escapeHtml(val)}">${escapeHtml(val)}</td>;
+});
+bodyHtml += </tr>;
+});
+tbody.innerHTML = bodyHtml;
+}
+panel.style.display = "block";
+panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function closeStatusDetailPanel() {
+activeDashboardFilterStatus = null;
+document.getElementById("dashboardDetailPanel").style.display = "none";
+document.querySelectorAll(".stat-card").forEach(c => c.classList.remove("active-filter"));
+}
+function selectMenu(btnElement) {
+document.querySelectorAll(".menu-item").forEach(el => el.classList.remove("active"));
+btnElement.classList.add("active");
+currentSheet = btnElement.getAttribute("data-sheet");
+currentMenuTitle = btnElement.getAttribute("data-title");
+document.getElementById("activeMenuTitle").textContent = currentMenuTitle;
+document.getElementById("activeSheetSubtitle").textContent = Sumber data: Sheet "${currentSheet}";
+document.getElementById("searchInput").value = "";
+loadSheetData(currentSheet);
+}
+async function loadSheetData(sheetName) {
+const loadingEl = document.getElementById("tableLoading");
+const emptyEl = document.getElementById("tableEmpty");
+const wrapperEl = document.getElementById("tableWrapper");
+loadingEl.style.display = "block";
+emptyEl.style.display = "none";
+wrapperEl.style.display = "none";
+try {
+const res = await fetch(${SCRIPT_URL}?action=getSheetData&sheet=${encodeURIComponent(sheetName)});
+const json = await res.json();
+loadingEl.style.display = "none";
+if (!json.success) {
+emptyEl.textContent = json.message || "Gagal memuat data.";
+emptyEl.style.display = "block";
+return;
+}
+currentHeaders = json.headers || [];
+currentRows = json.rows || [];
+if (sheetName === "Pesanan") {
+currentRows = sortOrdersByPriority(currentRows);
+pesananHeadersCache = currentHeaders;
+pesananRowsCache = currentRows;
+}
+if (currentHeaders.length === 0) {
+emptyEl.textContent = Sheet "${sheetName}" belum memiliki header kolom.;
+emptyEl.style.display = "block";
+return;
+}
+renderTable(currentHeaders, currentRows);
+wrapperEl.style.display = "block";
+} catch (err) {
+loadingEl.style.display = "none";
+emptyEl.textContent = "Gagal terhubung ke Google Spreadsheet.";
+emptyEl.style.display = "block";
+}
+}
+function renderTable(headers, rows) {
+const thead = document.getElementById("tableHead");
+const tbody = document.getElementById("tableBody");
+if (currentSheet === "Pesanan") {
+const otherCols = [];
+for (let c = 0; c < headers.length; c++) {
+if (c !== 0 && c !== 22) otherCols.push(c);
+}
+let headHtml = `
+${escapeHtml(headers || "Status Pesanan")}
+${escapeHtml(headers || "Nomor Pesanan")}
+`;
+otherCols.forEach(c => {
+headHtml += <th>${escapeHtml(headers[c])}</th>;
+});
+headHtml += <th>Aksi</th></tr>;
+thead.innerHTML = headHtml;
+if (rows.length === 0) {
+tbody.innerHTML = <tr><td colspan="${headers.length + 1}" style="text-align:center; padding:24px; color:#64748b;">Belum ada data pesanan.</td></tr>;
+return;
+}
+let bodyHtml = "";
+rows.forEach((rowObj, idx) => {
+const statusVal = rowObj.data[22] || "";
+const orderNoVal = rowObj.data[0] || BARIS-${rowObj.rowIndex};
+const isPriority = String(statusVal).trim().toLowerCase() === "menunggu konfirmasi";
+bodyHtml += <tr class="${isPriority ? "priority-row" : ""}">;
+bodyHtml += <td>${getStatusBadgeHtml(statusVal)}</td>;
+bodyHtml += <td> <button type="button" class="order-link-btn" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})" title="Klik untuk melihat detail transaksi & bukti transfer"> ${escapeHtml(orderNoVal)} </button> </td>;
+otherCols.forEach(c => {
+const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
+bodyHtml += <td title="${escapeHtml(val)}">${escapeHtml(val)}</td>;
+});
+bodyHtml += <td> <div class="action-cell"> <button class="btn-edit-row" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})">Proses</button> <button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button> </div> </td>;
+bodyHtml += </tr>;
+});
+tbody.innerHTML = bodyHtml;
+return;
+}
+let headHtml = "Aksi";
+headers.forEach(h => {
+headHtml += <th>${escapeHtml(h)}</th>;
+});
+headHtml += "";
+thead.innerHTML = headHtml;
+if (rows.length === 0) {
+tbody.innerHTML = <tr><td colspan="${headers.length + 1}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada baris data. Klik "+ Tambah Data" untuk mengisi.</td></tr>;
+return;
+}
+let bodyHtml = "";
+rows.forEach((rowObj, idx) => {
+bodyHtml += <tr>;
+bodyHtml += <td> <div class="action-cell"> <button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button> <button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button> </div> </td>;
+for (let c = 0; c < headers.length; c++) {
+const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
+bodyHtml += <td title="${escapeHtml(val)}">${escapeHtml(val)}</td>;
+}
+bodyHtml += </tr>;
+});
+tbody.innerHTML = bodyHtml;
+}
+function filterTable() {
+const keyword = document.getElementById("searchInput").value.toLowerCase();
+const trs = document.querySelectorAll("#tableBody tr");
+trs.forEach(tr => {
+const text = tr.textContent.toLowerCase();
+tr.style.display = text.includes(keyword) ? "" : "none";
+});
+}
+async function openOrderDetailByRowIndex(rowIndex) {
+if (pesananRowsCache.length === 0) {
+await fetchPesananCache();
+}
+const rowObj = pesananRowsCache.find(r => r.rowIndex === rowIndex);
+if (!rowObj) {
+alert("Data pesanan tidak ditemukan.");
+return;
+}
+activeSelectedOrderRow = rowObj;
+const orderNo = rowObj.data[0] || BARIS-${rowObj.rowIndex};
+const currentStatusRaw = String(rowObj.data[22] || "Menunggu Konfirmasi").trim();
+const currentStatus = currentStatusRaw.toLowerCase();
+document.getElementById("txModalTitle").textContent = Detail Transaksi • ${orderNo};
+const kvList = document.getElementById("txKeyValueList");
+kvList.innerHTML = "";
+let fileHint = "";
+pesananHeadersCache.forEach((hName, cIdx) => {
+const val = rowObj.data[cIdx] !== undefined ? rowObj.data[cIdx] : "-";
+const hLower = String(hName || "").toLowerCase();
+if (hLower.includes("bukti") || hLower.includes("transfer") || hLower.includes("foto")) {
+if (val && val !== "-") fileHint = String(val).trim();
+}
+const rowDiv = document.createElement("div");
+rowDiv.className = "tx-kv-row";
+rowDiv.innerHTML = <span class="tx-kv-key">${escapeHtml(hName ||Kolom ${cIdx + 1})}</span> <span class="tx-kv-val">${cIdx === 22 ? getStatusBadgeHtml(val) : escapeHtml(val)}</span> ;
+kvList.appendChild(rowDiv);
+});
+const proofBox = document.getElementById("txProofContainer");
+proofBox.innerHTML = <span style="color:#64748b; font-size:13px;">Mencari foto bukti transfer "${escapeHtml(orderNo)}" di Drive...</span>;
+loadBuktiTransferPreview(orderNo, fileHint);
+document.getElementById("txCurrentStatusBadge").innerHTML = getStatusBadgeHtml(currentStatusRaw);
+const selectEl = document.getElementById("txNextStatusSelect");
+const actionPanel = document.getElementById("txStatusActionPanel");
+const lockedNotice = document.getElementById("txLockedNotice");
+const btnSubmit = document.getElementById("btnSubmitOrderStatus");
+selectEl.innerHTML = "";
+document.getElementById("txResiInput").value = "";
+document.getElementById("txResiGroup").style.display = "none";
+document.getElementById("txRejectWarning").style.display = "none";
+let allowedTransitions = [];
+if (currentStatus === "menunggu konfirmasi") {
+allowedTransitions = ["Proses", "Reject"];
+} else if (currentStatus === "proses") {
+allowedTransitions = ["Sedang Dikirim"];
+} else if (currentStatus === "sedang dikirim") {
+allowedTransitions = ["Selesai"];
+}
+if (allowedTransitions.length === 0) {
+actionPanel.classList.add("locked-panel");
+selectEl.style.display = "none";
+lockedNotice.style.display = "block";
+btnSubmit.style.display = "none";
+} else {
+actionPanel.classList.remove("locked-panel");
+selectEl.style.display = "block";
+lockedNotice.style.display = "none";
+btnSubmit.style.display = "inline-flex";
+const placeholderOpt = document.createElement("option");
+placeholderOpt.value = "";
+placeholderOpt.textContent = "-- Pilih Perubahan Status --";
+selectEl.appendChild(placeholderOpt);
+allowedTransitions.forEach(optVal => {
+const opt = document.createElement("option");
+opt.value = optVal;
+opt.textContent = optVal;
+selectEl.appendChild(opt);
+});
+}
+document.getElementById("orderDetailModal").style.display = "flex";
+}
+async function loadBuktiTransferPreview(orderNo, fileHint) {
+const proofBox = document.getElementById("txProofContainer");
+try {
+const url = ${SCRIPT_URL}?action=getBuktiTransfer&orderNo=${encodeURIComponent(orderNo)}&fileHint=${encodeURIComponent(fileHint)};
+const res = await fetch(url);
+const json = await res.json();
+if (json.success && json.imageDataUrl) {
+proofBox.innerHTML = <a href="${json.imageDataUrl}" target="_blank" title="Klik untuk membuka ukuran penuh"> <img src="${json.imageDataUrl}" alt="Bukti Transfer ${escapeHtml(orderNo)}"> </a> <div style="font-size:11px; color:#475569; margin-top:8px; font-weight:600;"> File: ${escapeHtml(json.fileName)} (Klik gambar untuk memperbesar) </div>;
+} else {
+proofBox.innerHTML = <div style="color:#b91c1c; font-size:13px; font-weight:600;">Foto Bukti Transfer Tidak Ditemukan</div> <div style="color:#64748b; font-size:12px; margin-top:4px;">${escapeHtml(json.message || "")}</div>;
+}
+} catch (err) {
+proofBox.innerHTML = <span style="color:#b91c1c; font-size:13px;">Gagal memuat foto bukti transfer dari Drive.</span>;
+}
+}
+function onNextStatusChange() {
+const val = document.getElementById("txNextStatusSelect").value.toLowerCase();
+const resiGroup = document.getElementById("txResiGroup");
+const rejectWarn = document.getElementById("txRejectWarning");
+resiGroup.style.display = (val === "sedang dikirim") ? "block" : "none";
+rejectWarn.style.display = (val === "reject") ? "block" : "none";
+}
+async function submitOrderStatusUpdate() {
+if (!activeSelectedOrderRow) return;
+const targetStatus = document.getElementById("txNextStatusSelect").value;
+if (!targetStatus) {
+alert("Silakan pilih status tujuan terlebih dahulu.");
+return;
+}
+const resiVal = document.getElementById("txResiInput").value.trim();
+if (targetStatus.toLowerCase() === "sedang dikirim" && !resiVal) {
+alert("Nomor Resi wajib diisi sebelum mengubah status menjadi 'Sedang Dikirim'!");
+document.getElementById("txResiInput").focus();
+return;
+}
+if (targetStatus.toLowerCase() === "reject") {
+const ok = confirm("Yakin ingin me-REJECT pesanan ini?\nStatus akan terkunci permanen dan Qty barang akan dikembalikan ke Database.");
+if (!ok) return;
+}
+if (targetStatus.toLowerCase() === "selesai") {
+const ok = confirm("Yakin pesanan sudah SELESAI?\nSetelah diselesaikan, data transaksi akan terkunci dan tidak dapat diubah lagi.");
+if (!ok) return;
+}
+const btnSubmit = document.getElementById("btnSubmitOrderStatus");
+btnSubmit.disabled = true;
+btnSubmit.textContent = "Memproses...";
+const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+try {
+const res = await fetch(SCRIPT_URL, {
+method: "POST",
+body: JSON.stringify({
+action: "updateOrderStatus",
+rowIndex: activeSelectedOrderRow.rowIndex,
+newStatus: targetStatus,
+resi: resiVal,
+adminName: adminName
+})
+});
+const json = await res.json();
+if (json.success) {
+closeOrderDetailModal();
+await refreshAllData();
+alert(json.message);
+} else {
+alert(json.message || "Gagal memperbarui status pesanan.");
+}
+} catch (err) {
+alert("Terjadi kesalahan koneksi saat memperbarui status pesanan.");
+} finally {
+btnSubmit.disabled = false;
+btnSubmit.textContent = "Simpan Perubahan Status";
+}
+}
+function closeOrderDetailModal() {
+document.getElementById("orderDetailModal").style.display = "none";
+activeSelectedOrderRow = null;
+}
+function getClientTimestamp() {
+const now = new Date();
+const pad = n => String(n).padStart(2, "0");
+return ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())};
+}
+function getNextClientPreviewId() {
+const prefix = SHEET_ID_PREFIX[currentSheet] || "ID-";
+let maxNum = 0;
+currentRows.forEach(r => {
+const val = String(r.data[0] || "");
+const match = val.match(/(\d+)$/);
+if (match) {
+const num = parseInt(match[1], 10);
+if (num > maxNum) maxNum = num;
+}
+});
+return prefix + String(maxNum + 1).padStart(4, "0");
+}
+function openFormModal(rowArrayIndex) {
+const modal = document.getElementById("formModal");
+const container = document.getElementById("modalFieldsContainer");
+const modalTitle = document.getElementById("modalTitle");
+container.innerHTML = "";
+let existingValues = [];
+const isEditMode = (rowArrayIndex !== null && currentRows[rowArrayIndex]);
+if (isEditMode) {
+editingRowIndex = currentRows[rowArrayIndex].rowIndex;
+existingValues = currentRows[rowArrayIndex].data;
+modalTitle.textContent = Edit Data - ${currentMenuTitle} (Baris ${editingRowIndex});
+} else {
+editingRowIndex = null;
+modalTitle.textContent = Tambah Data Baru - ${currentMenuTitle};
+}
+const lockedCols = READONLY_COLUMNS_BY_SHEET[currentSheet] ||;
+const nowStr = getClientTimestamp();
+const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+currentHeaders.forEach((headerName, colIdx) => {
+const hLower = String(headerName || "").trim().toLowerCase();
+let val = existingValues[colIdx] !== undefined ? existingValues[colIdx] : "";
+let isReadOnly = false;
+let badgeHtml = "";
+const isAutoIdCol = (colIdx === 0);
+const isDateInputCol = (hLower.includes("tanggal input") || hLower.includes("tgl input") || hLower.includes("created") || (hLower === "tanggal" && !isEditMode));
+const isDateUpdateCol = (hLower.includes("update") || hLower.includes("diubah") || hLower.includes("modified"));
+const isAdminCol = (hLower === "admin" || hLower === "operator" || hLower.includes("user update"));
+if (!isEditMode) {
+if (isAutoIdCol) {
+val = getNextClientPreviewId();
+isReadOnly = true;
+badgeHtml = <span class="badge-auto">ID OTOMATIS</span>;
+} else if (isDateInputCol || isDateUpdateCol) {
+val = nowStr;
+isReadOnly = true;
+badgeHtml = <span class="badge-auto">TANGGAL OTOMATIS</span>;
+} else if (isAdminCol) {
+val = adminName;
+isReadOnly = true;
+badgeHtml = <span class="badge-auto">ADMIN OTOMATIS</span>;
+} else if (currentSheet === "Pesanan" && colIdx === 22) {
+val = "Menunggu Konfirmasi";
+isReadOnly = true;
+badgeHtml = <span class="badge-auto">STATUS AWAL</span>;
+}
+} else {
+if (isDateUpdateCol) {
+val = nowStr;
+isReadOnly = true;
+badgeHtml = <span class="badge-auto">AUTO UPDATE</span>;
+} else if (isAdminCol) {
+val = adminName;
+isReadOnly = true;
+badgeHtml = <span class="badge-auto">AUTO ADMIN</span>;
+} else if (lockedCols.indexOf(colIdx) !== -1 || isDateInputCol) {
+isReadOnly = true;
+badgeHtml = <span class="badge-readonly">DIKUNCI (READ-ONLY)</span>;
+}
+}
+const fieldDiv = document.createElement("div");
+fieldDiv.className = "vertical-field";
+const label = document.createElement("label");
+label.innerHTML = <span>${escapeHtml(headerName || Kolom ${colIdx + 1})}</span> ${badgeHtml};
+fieldDiv.appendChild(label);
+const input = document.createElement("input");
+input.type = "text";
+input.name = col_${colIdx};
+input.value = val;
+if (isReadOnly) {
+input.readOnly = true;
+} else {
+input.placeholder = Masukkan ${headerName || "nilai"}...;
+}
+fieldDiv.appendChild(input);
+container.appendChild(fieldDiv);
+});
+modal.style.display = "flex";
+}
+function closeFormModal() {
+document.getElementById("formModal").style.display = "none";
+}
+async function submitRowForm(e) {
+e.preventDefault();
+const btnSave = document.getElementById("btnSaveRow");
+btnSave.disabled = true;
+btnSave.textContent = "Menyimpan...";
+const rowValues = [];
+for (let i = 0; i < currentHeaders.length; i++) {
+const el = document.querySelector([name="col_${i}"]);
+rowValues.push(el ? el.value : "");
+}
+const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+try {
+const res = await fetch(SCRIPT_URL, {
+method: "POST",
+body: JSON.stringify({
+action: "saveRow",
+sheet: currentSheet,
+rowIndex: editingRowIndex,
+values: rowValues,
+adminName: adminName
+})
+});
+const json = await res.json();
+if (json.success) {
+closeFormModal();
+refreshAllData();
+} else {
+alert(json.message || "Gagal menyimpan data.");
+}
+} catch (err) {
+alert("Terjadi kesalahan saat menyimpan ke Spreadsheet.");
+} finally {
+btnSave.disabled = false;
+btnSave.textContent = "Simpan Data";
+}
+}
+async function confirmDeleteRow(rowArrayIndex) {
+const rowObj = currentRows[rowArrayIndex];
+if (!rowObj) return;
+const labelPreview = rowObj.data[0] ?  (${rowObj.data[0]}) : "";
+const isConfirmed = confirm(Apakah Anda yakin ingin menghapus baris ke-${rowObj.rowIndex}${labelPreview} dari sheet "${currentSheet}"?\nTindakan ini tidak dapat dibatalkan.);
+if (!isConfirmed) return;
+document.getElementById("tableLoading").style.display = "block";
+document.getElementById("tableWrapper").style.display = "none";
+try {
+const res = await fetch(SCRIPT_URL, {
+method: "POST",
+body: JSON.stringify({
+action: "deleteRow",
+sheet: currentSheet,
+rowIndex: rowObj.rowIndex
+})
+});
+const json = await res.json();
+if (json.success) {
+refreshAllData();
+} else {
+alert(json.message || "Gagal menghapus baris data.");
+document.getElementById("tableLoading").style.display = "none";
+document.getElementById("tableWrapper").style.display = "block";
+}
+} catch (err) {
+alert("Terjadi kesalahan koneksi saat menghapus data.");
+document.getElementById("tableLoading").style.display = "none";
+document.getElementById("tableWrapper").style.display = "block";
+}
+}
+function getVisibleTableData() {
+const keyword = document.getElementById("searchInput").value.toLowerCase();
+const filteredRows = currentRows.filter(rowObj => {
+if (!keyword) return true;
+return rowObj.data.join(" ").toLowerCase().includes(keyword);
+});
+return filteredRows.map(r => r.data);
+}
+function exportToExcel() {
+if (currentHeaders.length === 0) {
+alert("Tidak ada data untuk di-export.");
+return;
+}
+const rowsData = getVisibleTableData();
+const wsData = [currentHeaders, ...rowsData];
+const wb = XLSX.utils.book_new();
+const ws = XLSX.utils.aoa_to_sheet(wsData);
+XLSX.utils.book_append_sheet(wb, ws, currentSheet);
+const dateTag = new Date().toISOString().slice(0, 10);
+XLSX.writeFile(wb, SakhaStore_${currentSheet}_${dateTag}.xlsx);
+}
+function exportToPDF() {
+if (currentHeaders.length === 0) {
+alert("Tidak ada data untuk di-export.");
+return;
+}
+const { jsPDF } = window.jspdf;
+const orientation = currentHeaders.length > 7 ? "l" : "p";
+const doc = new jsPDF({ orientation: orientation, unit: "mm", format: "a4" });
+doc.setFontSize(14);
+doc.text(Sakha Store - Laporan ${currentMenuTitle}, 14, 15);
+doc.setFontSize(9);
+doc.setTextColor(100);
+doc.text(Sheet: ${currentSheet} | Dicetak pada: ${getClientTimestamp()}, 14, 21);
+const rowsData = getVisibleTableData();
+doc.autoTable({
+head: [currentHeaders],
+body: rowsData,
+startY: 26,
+theme: "grid",
+styles: {
+fontSize: currentHeaders.length > 12 ? 6 : 8,
+cellPadding: 2,
+overflow: "linebreak"
+},
+headStyles: {
+fillColor:,
+textColor: 255,
+fontStyle: "bold"
+}
+});
+const dateTag = new Date().toISOString().slice(0, 10);
+doc.save(SakhaStore_${currentSheet}_${dateTag}.pdf);
+}
+function escapeHtml(text) {
+const str = String(text || "");
+return str
+.replace(/&/g, "&")
+.replace(/</g, "<")
+.replace(/>/g, ">")
+.replace(/"/g, """)
+.replace(/'/g, "'");
+}
 
-      const lockedCols = READONLY_COLUMNS_BY_SHEET[currentSheet] || [0];
-      const nowStr = getClientTimestamp();
-      const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
 
-      currentHeaders.forEach((headerName, colIdx) => {
-        const hLower = String(headerName || "").trim().toLowerCase();
-        let val = existingValues[colIdx] !== undefined ? existingValues[colIdx] : "";
-        let isReadOnly = false;
-        let badgeHtml = "";
 
-        // Logika Auto-Fill & Read-Only
-        const isAutoIdCol = (colIdx === 0);
-        const isDateInputCol = (hLower.includes("tanggal input") || hLower.includes("tgl input") || hLower.includes("created") || (hLower === "tanggal" && !isEditMode));
-        const isDateUpdateCol = (hLower.includes("update") || hLower.includes("diubah") || hLower.includes("modified"));
-        const isAdminCol = (hLower === "admin" || hLower === "operator" || hLower.includes("user update"));
-
-        if (!isEditMode) {
-          // Mode Tambah Data Baru
-          if (isAutoIdCol) {
-            val = getNextClientPreviewId();
-            isReadOnly = true;
-            badgeHtml = `<span class="badge-auto">ID OTOMATIS</span>`;
-          } else if (isDateInputCol || isDateUpdateCol) {
-            val = nowStr;
-            isReadOnly = true;
-            badgeHtml = `<span class="badge-auto">TANGGAL OTOMATIS</span>`;
-          } else if (isAdminCol) {
-            val = adminName;
-            isReadOnly = true;
-            badgeHtml = `<span class="badge-auto">ADMIN OTOMATIS</span>`;
-          }
-        } else {
-          // Mode Edit Data
-          if (isDateUpdateCol) {
-            val = nowStr;
-            isReadOnly = true;
-            badgeHtml = `<span class="badge-auto">AUTO UPDATE</span>`;
-          } else if (isAdminCol) {
-            val = adminName;
-            isReadOnly = true;
-            badgeHtml = `<span class="badge-auto">AUTO ADMIN</span>`;
-          } else if (lockedCols.indexOf(colIdx) !== -1 || isDateInputCol) {
-            isReadOnly = true;
-            badgeHtml = `<span class="badge-readonly">DIKUNCI (READ-ONLY)</span>`;
-          }
-        }
-
-        const fieldDiv = document.createElement("div");
-        fieldDiv.className = "vertical-field";
-
-        const label = document.createElement("label");
-        label.innerHTML = `<span>${escapeHtml(headerName || `Kolom ${colIdx + 1}`)}</span> ${badgeHtml}`;
-        fieldDiv.appendChild(label);
-
-        // Dropdown khusus untuk Kolom W (Status Pesanan) di sheet Pesanan
-        if (currentSheet === "Pesanan" && (colIdx === 22 || hLower.includes("status pesanan")) && !isReadOnly) {
-          const select = document.createElement("select");
-          select.name = `col_${colIdx}`;
-          const options = ["Menunggu Konfirmasi", "Proses", "Sedang Dikirim", "Selesai"];
-          if (val && !options.some(o => o.toLowerCase() === val.toLowerCase())) {
-            options.unshift(val);
-          }
-          options.forEach(optText => {
-            const opt = document.createElement("option");
-            opt.value = optText;
-            opt.textContent = optText;
-            if (optText.toLowerCase() === val.toLowerCase()) opt.selected = true;
-            select.appendChild(opt);
-          });
-          fieldDiv.appendChild(select);
-        } else {
-          const input = document.createElement("input");
-          input.type = "text";
-          input.name = `col_${colIdx}`;
-          input.value = val;
-          if (isReadOnly) {
-            input.readOnly = true;
-          } else {
-            input.placeholder = `Masukkan ${headerName || "nilai"}...`;
-          }
-          fieldDiv.appendChild(input);
-        }
-
-        container.appendChild(fieldDiv);
-      });
-
-      modal.style.display = "flex";
-    }
-
-    function closeFormModal() {
-      document.getElementById("formModal").style.display = "none";
-    }
-
-    async function submitRowForm(e) {
-      e.preventDefault();
-      const btnSave = document.getElementById("btnSaveRow");
-      btnSave.disabled = true;
-      btnSave.textContent = "Menyimpan...";
-
-      const rowValues = [];
-      for (let i = 0; i < currentHeaders.length; i++) {
-        const el = document.querySelector(`[name="col_${i}"]`);
-        rowValues.push(el ? el.value : "");
-      }
-
-      const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
-
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "saveRow",
-            sheet: currentSheet,
-            rowIndex: editingRowIndex,
-            values: rowValues,
-            adminName: adminName
-          })
-        });
-        const json = await res.json();
-
-        if (json.success) {
-          closeFormModal();
-          refreshAllData();
-        } else {
-          alert(json.message || "Gagal menyimpan data.");
-        }
-      } catch (err) {
-        alert("Terjadi kesalahan saat menyimpan ke Spreadsheet.");
-      } finally {
-        btnSave.disabled = false;
-        btnSave.textContent = "Simpan Data";
-      }
-    }
-
-    // Hapus Baris Data dengan Konfirmasi
-    async function confirmDeleteRow(rowArrayIndex) {
-      const rowObj = currentRows[rowArrayIndex];
-      if (!rowObj) return;
-
-      const labelPreview = rowObj.data[0] ? ` (${rowObj.data[0]})` : "";
-      const isConfirmed = confirm(`Apakah Anda yakin ingin menghapus baris ke-${rowObj.rowIndex}${labelPreview} dari sheet "${currentSheet}"?
-Tindakan ini tidak dapat dibatalkan.`);
-      if (!isConfirmed) return;
-
-      document.getElementById("tableLoading").style.display = "block";
-      document.getElementById("tableWrapper").style.display = "none";
-
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "deleteRow",
-            sheet: currentSheet,
-            rowIndex: rowObj.rowIndex
-          })
-        });
-        const json = await res.json();
-        if (json.success) {
-          refreshAllData();
-        } else {
-          alert(json.message || "Gagal menghapus baris data.");
-          document.getElementById("tableLoading").style.display = "none";
-          document.getElementById("tableWrapper").style.display = "block";
-        }
-      } catch (err) {
-        alert("Terjadi kesalahan koneksi saat menghapus data.");
-        document.getElementById("tableLoading").style.display = "none";
-        document.getElementById("tableWrapper").style.display = "block";
-      }
-    }
-
-    // Ambil Data yang Sedang Tampil (Sesuai Hasil Pencarian) untuk Export
-    function getVisibleTableData() {
-      const keyword = document.getElementById("searchInput").value.toLowerCase();
-      const filteredRows = currentRows.filter(rowObj => {
-        if (!keyword) return true;
-        return rowObj.data.join(" ").toLowerCase().includes(keyword);
-      });
-      return filteredRows.map(r => r.data);
-    }
-
-    // Export Laporan ke Excel (.xlsx)
-    function exportToExcel() {
-      if (currentHeaders.length === 0) {
-        alert("Tidak ada data untuk di-export.");
-        return;
-      }
-      const rowsData = getVisibleTableData();
-      const wsData = [currentHeaders, ...rowsData];
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.aoa_to_sheet(wsData);
-      XLSX.utils.book_append_sheet(wb, ws, currentSheet);
-
-      const dateTag = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `SakhaStore_${currentSheet}_${dateTag}.xlsx`);
-    }
-
-    // Export Laporan ke PDF (Landscape Fit-to-Page)
-    function exportToPDF() {
-      if (currentHeaders.length === 0) {
-        alert("Tidak ada data untuk di-export.");
-        return;
-      }
-      const { jsPDF } = window.jspdf;
-      const orientation = currentHeaders.length > 7 ? "l" : "p";
-      const doc = new jsPDF({ orientation: orientation, unit: "mm", format: "a4" });
-
-      doc.setFontSize(14);
-      doc.text(`Sakha Store - Laporan ${currentMenuTitle}`, 14, 15);
-      doc.setFontSize(9);
-      doc.setTextColor(100);
-      doc.text(`Sheet: ${currentSheet} | Dicetak pada: ${getClientTimestamp()}`, 14, 21);
-
-      const rowsData = getVisibleTableData();
-      doc.autoTable({
-        head: [currentHeaders],
-        body: rowsData,
-        startY: 26,
-        theme: "grid",
-        styles: {
-          fontSize: currentHeaders.length > 12 ? 6 : 8,
-          cellPadding: 2,
-          overflow: "linebreak"
-        },
-        headStyles: {
-          fillColor: [30, 58, 138],
-          textColor: 255,
-          fontStyle: "bold"
-        }
-      });
-
-      const dateTag = new Date().toISOString().slice(0, 10);
-      doc.save(`SakhaStore_${currentSheet}_${dateTag}.pdf`);
-    }
-
-    function escapeHtml(text) {
-      const str = String(text || "");
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-    }
-  </script>
-</body>
-</html>
+### Cek 3 Bagian Penting Setelah Digabung
+1. **Tag CDN di bagian paling atas (`<head>`)**: Pastikan 3 baris `<script>` library Excel & PDF menggunakan URL lengkap dari `index.html` awal Anda (`xlsx.full.min.js`, `jspdf.umd.min.js`, `jspdf.plugin.autotable.min.js`) agar tombol **Export Excel** dan **Export PDF** tetap berjalan normal.
+2. **Form Login di Bagian 2B**: Pastikan baris input username di dalam `<form id="loginForm">` tertulis utuh:
+   ```html
+   <div class="form-group">
+     <label for="loginIdentity">Email atau Username</label>
+     <input type="text" id="loginIdentity" class="form-control" placeholder="Masukkan email atau username" required>
+   </div>
+3. Deploy Ulang Google Apps Script: Setelah Code.gs (Bagian 1A + 1B) disimpan, klik Deploy > Manage deployments > Edit (ikon pensil) > New version > Deploy, dan izinkan akses Google Drive jika diminta.
+Apakah semua bagian sudah berhasil digabungkan, atau ada bagian tertentu yang mengalami kendala saat dijalankan?
+Coba tanpa personalisasi
