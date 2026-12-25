@@ -1476,20 +1476,24 @@ const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
 tbody.innerHTML = bodyHtml;
 return;
 }
-    let headHtml = `<tr><th>Aksi</th>`;
+    // Menu data berikut hanya menampilkan informasi; tombol Edit/Hapus disembunyikan.
+    const hideRowActions = ["Database", "In", "Out", "User"].includes(currentSheet);
+    let headHtml = `<tr>`;
+    if (!hideRowActions) headHtml += `<th>Aksi</th>`;
 headers.forEach(h => {
       headHtml += `<th>${escapeHtml(h)}</th>`;
 });
     headHtml += `</tr>`;
 thead.innerHTML = headHtml;
 if (rows.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada baris data. Klik &quot;+ Tambah Data&quot; untuk mengisi.</td></tr>`;
+      const colSpan = headers.length + (hideRowActions ? 0 : 1);
+      tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada baris data. Klik &quot;+ Tambah Data&quot; untuk mengisi.</td></tr>`;
 return;
 }
 let bodyHtml = "";
 rows.forEach((rowObj, idx) => {
       bodyHtml += `<tr>`;
-      bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
+      if (!hideRowActions) bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
 for (let c = 0; c < headers.length; c++) {
 const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
         bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
