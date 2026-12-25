@@ -1853,10 +1853,13 @@ emptyEl.style.display = "block";
       document.getElementById("prodHargaPromoInput").value = hargaPromoVal;
 
       // Daftar info read-only (kecuali kolom yang sudah punya input edit di bawah)
+            // Daftar info read-only (sembunyikan Harga Beli & kolom yang punya input edit sendiri)
       const kvList = document.getElementById("prodKeyValueList");
       kvList.innerHTML = "";
       currentHeaders.forEach((hName, cIdx) => {
+        const hLower = String(hName || "").trim().toLowerCase();
         if (
+          hLower.includes("harga beli") ||
           cIdx === cols.deskripsi ||
           cIdx === cols.promoStart ||
           cIdx === cols.promoEnd ||
@@ -2569,68 +2572,91 @@ document.getElementById("tableLoading").style.display = "none";
 document.getElementById("tableWrapper").style.display = "block";
 }
 }
-function getVisibleTableData() {
-const keyword = document.getElementById("searchInput").value.toLowerCase();
-const filteredRows = currentRows.filter(rowObj => {
-if (!keyword) return true;
-return rowObj.data.join(" ").toLowerCase().includes(keyword);
-});
-return filteredRows.map(r => r.data);
-}
-function exportToExcel() {
-if (!window.XLSX) {
-alert("Library Excel belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.");
-return;
-}
-if (currentHeaders.length === 0) {
-alert("Tidak ada data untuk di-export.");
-return;
-}
-const rowsData = getVisibleTableData();
-const wsData = [currentHeaders, ...rowsData];
-const wb = XLSX.utils.book_new();
-const ws = XLSX.utils.aoa_to_sheet(wsData);
-XLSX.utils.book_append_sheet(wb, ws, currentSheet);
-const dateTag = new Date().toISOString().slice(0, 10);
-XLSX.writeFile(wb, `SakhaStore_${currentSheet}_${dateTag}.xlsx`);
-}
-function exportToPDF() {
-if (!window.jspdf || !window.jspdf.jsPDF) {
-alert("Library PDF belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.");
-return;
-}
-if (currentHeaders.length === 0) {
-alert("Tidak ada data untuk di-export.");
-return;
-}
-const { jsPDF } = window.jspdf;
-const orientation = currentHeaders.length > 7 ? "l" : "p";
-const doc = new jsPDF({ orientation: orientation, unit: "mm", format: "a4" });
-doc.setFontSize(14);
-doc.text(`Sakha Store - Laporan ${currentMenuTitle}`, 14, 15);
-doc.setFontSize(9);
-doc.setTextColor(100);
-doc.text(`Sheet: ${currentSheet} | Dicetak pada: ${getClientTimestamp()}`, 14, 21);
-const rowsData = getVisibleTableData();
-doc.autoTable({
-head: [currentHeaders],
-body: rowsData,
-startY: 26,
-theme: "grid",
-styles: {
-fontSize: currentHeaders.length > 12 ? 6 : 8,
-cellPadding: 2,
-overflow: "linebreak"
-},
-headStyles: {
-fillColor: [30, 58, 138],
-textColor: 255,
-fontStyle: "bold"
-}
-});
-const dateTag = new Date().toISOString().slice(0, 10);
-doc.save(`SakhaStore_${currentSheet}_${dateTag}.pdf`);
-}
+    function getExportableColumnsAndRows() {
+      const visibleColIndexes = [];
+      currentHeaders.forEach((h, cIdx) => {
+        const hLower = String(h || "").trim().toLowerCase();
+        if (currentSheet === "Database" && hLower.includes("harga beli")) {
+          return; // Sembunyikan kolom Harga Beli saat export dari Database
+        }
+        visibleColIndexes.push(cIdx);
+      });
+
+      const exportHeaders = visibleColIndexes.map(cIdx => currentHeaders[cIdx]);
+
+      const keyword = document.getElementById("searchInput").value.toLowerCase();
+      const filteredRows = currentRows.filter(rowObj => {
+        if (!keyword) return true;
+        return visibleColIndexes.some(cIdx =>
+          String(rowObj.data[cIdx] || "").toLowerCase().includes(keyword)
+        );
+      });
+
+      const exportRows = filteredRows.map(r =>
+        visibleColIndexes.map(cIdx => (r.data[cIdx] !== undefined ? r.data[cIdx] : ""))
+      );
+
+      return { exportHeaders, exportRows };
+    }
+
+    function exportToExcel() {
+      if (!window.XLSX) {
+        alert("Library Excel belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.");
+        return;
+      }
+      if (currentHeaders.length === 0) {
+        alert("Tidak ada data untuk di-export.");
+        return;
+      }
+
+      const { exportHeaders, exportRows } = getExportableColumnsAndRows();
+      const wsData = [exportHeaders, ...exportRows];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      XLSX.utils.book_append_sheet(wb, ws, currentSheet);
+      const dateTag = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `SakhaStore_${currentSheet}_${dateTag}.xlsx`);
+    }
+
+    function exportToPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("Library PDF belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.");
+        return;
+      }
+      if (currentHeaders.length === 0) {
+        alert("Tidak ada data untuk di-export.");
+        return;
+      }
+
+      const { exportHeaders, exportRows } = getExportableColumnsAndRows();
+      const { jsPDF } = window.jspdf;
+      const orientation = exportHeaders.length > 7 ? "l" : "p";
+      const doc = new jsPDF({ orientation: orientation, unit: "mm", format: "a4" });
+      doc.setFontSize(14);
+      doc.text(`Sakha Store - Laporan ${currentMenuTitle}`, 14, 15);
+      doc.setFontSize(9);
+      doc.setTextColor(100);
+      doc.text(`Sheet: ${currentSheet} | Dicetak pada: ${getClientTimestamp()}`, 14, 21);
+
+      doc.autoTable({
+        head: [exportHeaders],
+        body: exportRows,
+        startY: 26,
+        theme: "grid",
+        styles: {
+          fontSize: exportHeaders.length > 12 ? 6 : 8,
+          cellPadding: 2,
+          overflow: "linebreak"
+        },
+        headStyles: {
+          fillColor:,
+          textColor: 255,
+          fontStyle: "bold"
+        }
+      });
+      const dateTag = new Date().toISOString().slice(0, 10);
+      doc.save(`SakhaStore_${currentSheet}_${dateTag}.pdf`);
+    }
     function escapeHtml(text) {
       const str = String(text || "");
       return str
