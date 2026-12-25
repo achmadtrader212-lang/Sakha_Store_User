@@ -1143,7 +1143,7 @@ tbody tr.clickable-db-row:hover {
           <div class="panel-header">
             <div class="panel-title-group">
               <h2 id="activeMenuTitle">DataBase Barang</h2>
-              <span id="activeSheetSubtitle">Sumber data: Sheet "Database"</span>
+              <span id="activeSheetSubtitle">Sumber data: "Database"</span>
             </div>
             <div class="panel-actions">
               <div class="search-box">
@@ -1155,8 +1155,8 @@ tbody tr.clickable-db-row:hover {
             </div>
           </div>
 
-          <div id="tableLoading" class="loading-state">Memuat data dari Google Spreadsheet...</div>
-          <div id="tableEmpty" class="empty-state" style="display:none;">Belum ada data pada sheet ini.</div>
+          <div id="tableLoading" class="loading-state">Memuat data Sakha Store...</div>
+          <div id="tableEmpty" class="empty-state" style="display:none;">Belum ada data yang tersedia.</div>
 
           <div class="table-container" id="tableWrapper" style="display:none;">
             <table>
@@ -1202,7 +1202,7 @@ tbody tr.clickable-db-row:hover {
                   <input type="text" id="txResiInput" placeholder="Masukkan nomor resi ekspedisi...">
                 </div>
                 <p style="font-size:11px; color:#1e40af; margin-top:6px;">
-                  *Otomatis mencatat data pengiriman ini ke sheet <strong>Out</strong>.
+                  *Otomatis mencatat data pengiriman ini sistem <strong>Out</strong>.
                 </p>
               </div>
 
@@ -1317,7 +1317,7 @@ tbody tr.clickable-db-row:hover {
   <div class="modal-overlay" id="addInModal">
     <div class="modal-card modal-xl">
       <div class="modal-header">
-        <h3>+ Tambah Barang Masuk (Sheet "In")</h3>
+        <h3>+ Tambah Barang Masuk</h3>
         <button class="btn-close" onclick="closeAddInModal()">&times;</button>
       </div>
       <form id="addInForm" onsubmit="submitAddInProduct(event)">
@@ -1409,7 +1409,7 @@ tbody tr.clickable-db-row:hover {
             </div>
 
             <div style="font-size:11px; color:#64748b; margin-top:14px;">
-              *Menyetujui pengajuan ini akan otomatis menambahkan <strong>Qty In</strong> ke kolom stok (Kolom R) pada sheet <strong>Database</strong>.
+              *Menyetujui pengajuan ini akan otomatis menambahkan <strong>Qty In</strong> ke dalam stok <strong>Database</strong>.
             </div>
           </div>
         </div>
@@ -2963,7 +2963,7 @@ refreshAllData();
 alert(json.message || "Gagal menyimpan data.");
 }
 } catch (err) {
-alert("Terjadi kesalahan saat menyimpan ke Spreadsheet.");
+alert("Terjadi kesalahan saat menyimpan ke Sistem.");
 } finally {
 btnSave.disabled = false;
 btnSave.textContent = "Simpan Data";
@@ -2973,7 +2973,7 @@ async function confirmDeleteRow(rowArrayIndex) {
 const rowObj = currentRows[rowArrayIndex];
 if (!rowObj) return;
 const labelPreview = rowObj.data[0] ? ` (${rowObj.data[0]})` : "";
-const isConfirmed = confirm(`Apakah Anda yakin ingin menghapus baris ke-${rowObj.rowIndex}${labelPreview} dari sheet "${currentSheet}"?\nTindakan ini tidak dapat dibatalkan.`);
+const isConfirmed = confirm(`Apakah Anda yakin ingin menghapus baris ke-${rowObj.rowIndex}${labelPreview} dari sistem "${currentSheet}"?\nTindakan ini tidak dapat dibatalkan.`);
 if (!isConfirmed) return;
 document.getElementById("tableLoading").style.display = "block";
 document.getElementById("tableWrapper").style.display = "none";
