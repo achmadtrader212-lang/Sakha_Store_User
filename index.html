@@ -1224,6 +1224,7 @@ tbody tr.clickable-db-row:hover {
     </div>
   </div>
   <!-- ================= MODAL DETAIL & EDIT PRODUK DATABASE ================= -->
+    <!-- ================= MODAL DETAIL & EDIT PRODUK DATABASE ================= -->
   <div class="modal-overlay" id="productDetailModal">
     <div class="modal-card modal-xl">
       <div class="modal-header">
@@ -1232,15 +1233,15 @@ tbody tr.clickable-db-row:hover {
       </div>
       <div class="modal-body">
         <div class="product-detail-layout">
-          <!-- Kolom Kiri: Info Produk & Edit Deskripsi -->
+          <!-- Kolom Kiri: Info Produk & Edit Deskripsi/Promo -->
           <div class="tx-info-card">
             <div class="tx-info-title">Informasi Produk</div>
             <div class="tx-kv-list" id="prodKeyValueList" style="max-height: 290px;"></div>
 
             <div class="vertical-field" style="margin-top: 14px; background: #eff6ff; padding: 12px; border-radius: 10px; border: 1px solid #bfdbfe;">
               <label for="prodDeskripsiInput">Edit Deskripsi Produk <span class="badge-auto">DAPAT DIEDIT</span></label>
-                          <div class="vertical-field" style="margin-top: 12px; background: #eff6ff; padding: 12px; border-radius: 10px; border: 1px solid #bfdbfe;">
-                            <textarea id="prodDeskripsiInput" rows="3" placeholder="Masukkan deskripsi produk..."></textarea>
+              <textarea id="prodDeskripsiInput" rows="3" placeholder="Masukkan deskripsi produk..."></textarea>
+
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
                 <div class="vertical-field">
                   <label for="prodPromoStartInput">Tanggal Awal Promo <span class="badge-auto">EDIT</span></label>
@@ -1251,8 +1252,8 @@ tbody tr.clickable-db-row:hover {
                   <input type="date" id="prodPromoEndInput">
                 </div>
               </div>
-            </div>
-             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
                 <div class="vertical-field">
                   <label for="prodDiskonInput">Diskon <span class="badge-auto">EDIT</span></label>
                   <input type="text" id="prodDiskonInput" placeholder="0" oninput="recalculateDetailPromoPrice()">
@@ -1262,7 +1263,6 @@ tbody tr.clickable-db-row:hover {
                   <input type="text" id="prodHargaPromoInput" placeholder="0">
                 </div>
               </div>
-              <textarea id="prodDeskripsiInput" rows="3" placeholder="Masukkan deskripsi produk..."></textarea>
             </div>
           </div>
 
@@ -2648,7 +2648,7 @@ document.getElementById("tableWrapper").style.display = "block";
           cellPadding: 2,
           overflow: "linebreak"
         },
-        headStyles: {
+      headStyles: {
           fillColor:,
           textColor: 255,
           fontStyle: "bold"
