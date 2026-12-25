@@ -982,6 +982,24 @@ tbody tr.clickable-db-row:hover {
     grid-template-columns: 1fr;
   }
 } 
+    /* Memperbaiki scroll pada modal yang memiliki tag <form> di dalamnya */
+.modal-card > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modal-card > form .modal-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.modal-card > form .modal-footer {
+  flex-shrink: 0;
+}
+
   </style>
 </head>
 <body>
