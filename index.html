@@ -1560,47 +1560,95 @@ emptyEl.textContent = "Gagal terhubung ke Google Spreadsheet.";
 emptyEl.style.display = "block";
 }
 }
-function renderTable(headers, rows) {
-const thead = document.getElementById("tableHead");
-const tbody = document.getElementById("tableBody");
-if (currentSheet === "Pesanan") {
-const { order: orderIdx, status: statusIdx } = getOrderColumnIndexes(headers);
-const otherCols = [];
-for (let c = 0; c < headers.length; c++) {
-if (c !== orderIdx && c !== statusIdx) otherCols.push(c);
-}
-      let headHtml = `<tr><th>${escapeHtml(headers[statusIdx] || "Status Pesanan")}</th><th>${escapeHtml(headers[orderIdx] || "Nomor Pesanan")}</th>`;
-otherCols.forEach(c => {
-        headHtml += `<th>${escapeHtml(headers[c])}</th>`;
-});
-      headHtml += `<th>Aksi</th></tr>`;
-thead.innerHTML = headHtml;
-if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" style="text-align:center; padding:24px; color:#64748b;">Belum ada data pesanan.</td></tr>`;
-return;
-}
-let bodyHtml = "";
-rows.forEach((rowObj, idx) => {
-const statusVal = rowObj.data[statusIdx] || "";
-        const orderNoVal = rowObj.data[orderIdx] || `BARIS-${rowObj.rowIndex}`;
-const isPriority = String(statusVal).trim().toLowerCase() === "menunggu konfirmasi";
-        bodyHtml += `<tr class="${isPriority ? "priority-row" : ""}">`;
-        bodyHtml += `<td>${getStatusBadgeHtml(statusVal)}</td>`;
-        bodyHtml += `<td><button type="button" class="order-link-btn" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})" title="Klik untuk melihat detail transaksi & bukti transfer">${escapeHtml(orderNoVal)}</button></td>`;
-otherCols.forEach(c => {
-const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
+    function renderTable(headers, rows) {
+      const thead = document.getElementById("tableHead");
+      const tbody = document.getElementById("tableBody");
+
+      if (currentSheet === "Pesanan") {
+        const { order: orderIdx, status: statusIdx } = getOrderColumnIndexes(headers);
+        const otherCols = [];
+        for (let c = 0; c < headers.length; c++) {
+          if (c !== orderIdx && c !== statusIdx) otherCols.push(c);
+        }
+
+        let headHtml = `<tr><th>${escapeHtml(headers[statusIdx] || "Status Pesanan")}</th><th>${escapeHtml(headers[orderIdx] || "Nomor Pesanan")}</th>`;
+        otherCols.forEach(c => {
+          headHtml += `<th>${escapeHtml(headers[c])}</th>`;
+        });
+        headHtml += `<th>Aksi</th></tr>`;
+        thead.innerHTML = headHtml;
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" style="text-align:center; padding:24px; color:#64748b;">Belum ada data pesanan.</td></tr>`;
+          return;
+        }
+
+        let bodyHtml = "";
+        rows.forEach((rowObj, idx) => {
+          const statusVal = rowObj.data[statusIdx] || "";
+          const orderNoVal = rowObj.data[orderIdx] || `BARIS-${rowObj.rowIndex}`;
+          const isPriority = String(statusVal).trim().toLowerCase() === "menunggu konfirmasi";
+          bodyHtml += `<tr class="${isPriority ? "priority-row" : ""}">`;
+          bodyHtml += `<td>${getStatusBadgeHtml(statusVal)}</td>`;
+          bodyHtml += `<td><button type="button" class="order-link-btn" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})" title="Klik untuk melihat detail transaksi & bukti transfer">${escapeHtml(orderNoVal)}</button></td>`;
+          otherCols.forEach(c => {
+            const val = rowObj.data[c] !== undefined ? rowObj.data[c] : "";
+            bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
+          });
+          bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})">Proses</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
+          bodyHtml += `</tr>`;
+        });
+        tbody.innerHTML = bodyHtml;
+        return;
+      }
+
+      // Menu data berikut hanya menampilkan informasi; tombol Edit/Hapus disembunyikan.
+      const hideRowActions = ["Database", "In", "Out", "User"].includes(currentSheet);
+
+      // Filter kolom yang ditampilkan (sembunyikan Harga Beli khusus di Database)
+      const visibleColIndexes = [];
+      headers.forEach((h, cIdx) => {
+        const hLower = String(h || "").trim().toLowerCase();
+        if (currentSheet === "Database" && hLower.includes("harga beli")) {
+          return;
+        }
+        visibleColIndexes.push(cIdx);
+      });
+
+      let headHtml = `<tr>`;
+      if (!hideRowActions) headHtml += `<th>Aksi</th>`;
+      visibleColIndexes.forEach(cIdx => {
+        headHtml += `<th>${escapeHtml(headers[cIdx])}</th>`;
+      });
+      headHtml += `</tr>`;
+      thead.innerHTML = headHtml;
+
+      if (rows.length === 0) {
+        const colSpan = visibleColIndexes.length + (hideRowActions ? 0 : 1);
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada baris data. Klik &quot;+ Tambah Data&quot; untuk mengisi.</td></tr>`;
+        return;
+      }
+
+      let bodyHtml = "";
+      rows.forEach((rowObj, idx) => {
+        const isDbSheet = (currentSheet === "Database");
+        bodyHtml += `<tr class="${isDbSheet ? "clickable-db-row" : ""}" ${isDbSheet ? `onclick="openProductDetailModal(${idx})" title="Klik baris untuk melihat detail, edit deskripsi & kelola foto"` : ""}>`;
+        if (!hideRowActions) {
+          bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
+        }
+        visibleColIndexes.forEach(cIdx => {
+          const val = rowObj.data[cIdx] !== undefined ? rowObj.data[cIdx] : "";
           bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
-});
-        bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openOrderDetailByRowIndex(${rowObj.rowIndex})">Proses</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
+        });
         bodyHtml += `</tr>`;
-});
-tbody.innerHTML = bodyHtml;
-return;
-}
+      });
+      tbody.innerHTML = bodyHtml;
+    }
+
     // ================= LOGIKA DETAIL & EDIT PRODUK DATABASE =================
     const PRODUCT_DRIVE_FOLDER_ID = "1-d1of9LkGoOaC6wImMEBoKYpY9IXScrb";
     let activeProductRowObj = null;
-    let pendingPhotoUploads = {}; // Menyimpan base64 foto baru per slot (1..5)
+    let pendingPhotoUploads = {};
 
     function getProductColIndexes() {
       const norm = currentHeaders.map(h => String(h || "").trim().toLowerCase());
@@ -1641,7 +1689,6 @@ return;
       document.getElementById("prodModalTitle").textContent = `Detail Produk • ${namaVal}`;
       document.getElementById("prodDeskripsiInput").value = deskripsiVal;
 
-      // Render daftar informasi (kecuali deskripsi & link 1-5 yang punya panel sendiri)
       const kvList = document.getElementById("prodKeyValueList");
       kvList.innerHTML = "";
       currentHeaders.forEach((hName, cIdx) => {
@@ -1653,7 +1700,6 @@ return;
         kvList.appendChild(div);
       });
 
-      // Render 5 slot foto (Link 1 - Link 5)
       const grid = document.getElementById("prodPhotosGrid");
       grid.innerHTML = "";
 
@@ -1705,7 +1751,6 @@ return;
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          // Konversi ke format JPG agar sesuai ekstensi .jpg
           const canvas = document.createElement("canvas");
           canvas.width = img.width;
           canvas.height = img.height;
@@ -1725,96 +1770,51 @@ return;
         };
         img.src = e.target.result;
       };
-      reader.readAsDataURL(file);
-    }
+reader.readAsDataURL(file);
+}
+async function saveProductDetailChanges() {
+if (!activeProductRowObj) return;
+const btn = document.getElementById("btnSaveProductDetail");
+btn.disabled = true;
+btn.textContent = "Menyimpan...";
+const cols = getProductColIndexes();
+const newDeskripsi = document.getElementById("prodDeskripsiInput").value;
+const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
+try {
+const res = await fetch(SCRIPT_URL, {
+method: "POST",
+body: JSON.stringify({
+action: "updateDatabaseProduct",
+rowIndex: activeProductRowObj.rowIndex,
+deskripsiColIndex: cols.deskripsi,
+deskripsiValue: newDeskripsi,
+linkColIndexes: cols.links,
+folderId: PRODUCT_DRIVE_FOLDER_ID,
+photos: pendingPhotoUploads,
+adminName: adminName
+})
+});
+const json = await res.json();
+if (json.success) {
+closeProductDetailModal();
+await refreshAllData();
+alert(json.message || "Deskripsi dan foto produk berhasil diperbarui.");
+} else {
+alert(json.message || "Gagal menyimpan perubahan produk.");
+}
+} catch (err) {
+alert("Terjadi kesalahan koneksi saat menyimpan produk.");
+} finally {
+btn.disabled = false;
+btn.textContent = "Simpan Deskripsi & Foto";
+}
+}
+function closeProductDetailModal() {
+document.getElementById("productDetailModal").style.display = "none";
+activeProductRowObj = null;
+pendingPhotoUploads = {};
+}
 
-    async function saveProductDetailChanges() {
-      if (!activeProductRowObj) return;
-      const btn = document.getElementById("btnSaveProductDetail");
-      btn.disabled = true;
-      btn.textContent = "Menyimpan...";
-
-      const cols = getProductColIndexes();
-      const newDeskripsi = document.getElementById("prodDeskripsiInput").value;
-      const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
-
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "updateDatabaseProduct",
-            rowIndex: activeProductRowObj.rowIndex,
-            deskripsiColIndex: cols.deskripsi,
-            deskripsiValue: newDeskripsi,
-            linkColIndexes: cols.links,
-            folderId: PRODUCT_DRIVE_FOLDER_ID,
-            photos: pendingPhotoUploads,
-            adminName: adminName
-          })
-        });
-        const json = await res.json();
-        if (json.success) {
-          closeProductDetailModal();
-          await refreshAllData();
-          alert(json.message || "Deskripsi dan foto produk berhasil diperbarui.");
-        } else {
-          alert(json.message || "Gagal menyimpan perubahan produk.");
-        }
-      } catch (err) {
-        alert("Terjadi kesalahan koneksi saat menyimpan produk.");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Simpan Deskripsi & Foto";
-      }
-    }
-
-    function closeProductDetailModal() {
-      document.getElementById("productDetailModal").style.display = "none";
-      activeProductRowObj = null;
-      pendingPhotoUploads = {};
-    }
-  
-       // Menu data berikut hanya menampilkan informasi; tombol Edit/Hapus disembunyikan.
-    const hideRowActions = ["Database", "In", "Out", "User"].includes(currentSheet);
-
-    // Filter kolom yang ditampilkan (sembunyikan Harga Beli khusus di Database)
-    const visibleColIndexes = [];
-    headers.forEach((h, cIdx) => {
-      const hLower = String(h || "").trim().toLowerCase();
-      if (currentSheet === "Database" && hLower.includes("harga beli")) {
-        return; // Lewati kolom harga beli
-      }
-      visibleColIndexes.push(cIdx);
-    });
-
-    let headHtml = `<tr>`;
-    if (!hideRowActions) headHtml += `<th>Aksi</th>`;
-    visibleColIndexes.forEach(cIdx => {
-      headHtml += `<th>${escapeHtml(headers[cIdx])}</th>`;
-    });
-    headHtml += `</tr>`;
-    thead.innerHTML = headHtml;
-
-    if (rows.length === 0) {
-      const colSpan = visibleColIndexes.length + (hideRowActions ? 0 : 1);
-      tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:24px; color:#64748b;">Tidak ada baris data. Klik &quot;+ Tambah Data&quot; untuk mengisi.</td></tr>`;
-      return;
-    }
-
-    let bodyHtml = "";
-    rows.forEach((rowObj, idx) => {
-      const isDbSheet = (currentSheet === "Database");
-      bodyHtml += `<tr class="${isDbSheet ? "clickable-db-row" : ""}" ${isDbSheet ? `onclick="openProductDetailModal(${idx})" title="Klik baris untuk melihat detail, edit deskripsi & kelola foto"` : ""}>`;
-      if (!hideRowActions) {
-        bodyHtml += `<td><div class="action-cell"><button class="btn-edit-row" onclick="openFormModal(${idx})">Edit</button><button class="btn-delete-row" onclick="confirmDeleteRow(${idx})">Hapus</button></div></td>`;
-      }
-      visibleColIndexes.forEach(cIdx => {
-        const val = rowObj.data[cIdx] !== undefined ? rowObj.data[cIdx] : "";
-        bodyHtml += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
-      });
-      bodyHtml += `</tr>`;
-    });
-    tbody.innerHTML = bodyHtml;
 function filterTable() {
 const keyword = document.getElementById("searchInput").value.toLowerCase();
 const trs = document.querySelectorAll("#tableBody tr");
