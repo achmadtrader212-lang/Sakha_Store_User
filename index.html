@@ -2019,6 +2019,25 @@ pendingPhotoUploads = {};
       const pad = n => String(n).padStart(2, "0");
       return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     }
+    function recalculateAddDbPromoPrice() {
+      const cols = getProductColIndexes();
+      if (cols.hargaJual === -1 || cols.diskon === -1 || cols.hargaPromo === -1) return;
+
+      const hargaJualEl = document.getElementById(`addDbCol_${cols.hargaJual}`);
+      const diskonEl = document.getElementById(`addDbCol_${cols.diskon}`);
+      const hargaPromoEl = document.getElementById(`addDbCol_${cols.hargaPromo}`);
+
+      if (!hargaJualEl || !diskonEl || !hargaPromoEl) return;
+
+      const hargaJual = parseRupiahNumber(hargaJualEl.value);
+      const diskon = parseRupiahNumber(diskonEl.value);
+
+      if (hargaJual > 0) {
+        hargaPromoEl.value = formatRibuanId(hargaJual - diskon);
+      } else {
+        hargaPromoEl.value = "";
+      }
+    }
 
     function openAddDatabaseModal() {
       addDbPendingPhotos = {};
@@ -2101,7 +2120,10 @@ pendingPhotoUploads = {};
         if (colIdx === cols.barcode || colIdx === cols.article || colIdx === cols.barcodeArticle) {
           inputEl.addEventListener("input", updateAddDbPhotoLabels);
         }
-
+                // Hitung Harga Promo otomatis saat Harga Jual atau Diskon diketik
+        if (colIdx === cols.hargaJual || colIdx === cols.diskon) {
+          inputEl.addEventListener("input", recalculateAddDbPromoPrice);
+        }
         fieldDiv.appendChild(inputEl);
         container.appendChild(fieldDiv);
       });
