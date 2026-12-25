@@ -1240,9 +1240,7 @@ tbody tr.clickable-db-row:hover {
             <div class="vertical-field" style="margin-top: 14px; background: #eff6ff; padding: 12px; border-radius: 10px; border: 1px solid #bfdbfe;">
               <label for="prodDeskripsiInput">Edit Deskripsi Produk <span class="badge-auto">DAPAT DIEDIT</span></label>
                           <div class="vertical-field" style="margin-top: 12px; background: #eff6ff; padding: 12px; border-radius: 10px; border: 1px solid #bfdbfe;">
-              <label for="prodDeskripsiInput">Edit Deskripsi Produk <span class="badge-auto">DAPAT DIEDIT</span></label>
-              <textarea id="prodDeskripsiInput" rows="3" placeholder="Masukkan deskripsi produk..."></textarea>
-
+                            <textarea id="prodDeskripsiInput" rows="3" placeholder="Masukkan deskripsi produk..."></textarea>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
                 <div class="vertical-field">
                   <label for="prodPromoStartInput">Tanggal Awal Promo <span class="badge-auto">EDIT</span></label>
@@ -1780,7 +1778,16 @@ emptyEl.style.display = "block";
     }
 
     function parseRupiahNumber(val) {
-      const num = parseFloat(String(val || "0").replace(/[^0-9.-]/g, ""));
+      let str = String(val || "0").trim();
+      // Hapus prefix Rp dan spasi
+      str = str.replace(/rp/gi, "").trim();
+      // Jika menggunakan koma sebagai desimal (format Indonesia, contoh: 5.499.000,00), buang bagian setelah koma
+      if (str.includes(",")) {
+        str = str.split(",")[0];
+      }
+      // Hapus semua karakter selain digit dan tanda minus (termasuk titik pemisah ribuan)
+      const cleaned = str.replace(/[^0-9-]/g, "");
+      const num = parseInt(cleaned, 10);
       return isNaN(num) ? 0 : num;
     }
 
