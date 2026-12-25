@@ -1118,7 +1118,7 @@ width: 100%;
   </div>
 
   <script>
-    const SCRIPT_URL = "https://google.com";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzwhaUmEXL9qGIUHXe4IU9pSp8btwa_xX3mHewm2B0G9WadASJtHAYF88gVA9Fo0YKF/exec";
 
     const READONLY_COLUMNS_BY_SHEET = {
       "Database":,
@@ -1852,26 +1852,17 @@ fontStyle: "bold"
 const dateTag = new Date().toISOString().slice(0, 10);
 doc.save(SakhaStore_${currentSheet}_${dateTag}.pdf);
 }
-function escapeHtml(text) {
-const str = String(text || "");
-return str
-.replace(/&/g, "&")
-.replace(/</g, "<")
-.replace(/>/g, ">")
-.replace(/"/g, """)
-.replace(/'/g, "'");
-}
+    function escapeHtml(text) {
+      const str = String(text || "");
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
 
 
-
-### Cek 3 Bagian Penting Setelah Digabung
-1. **Tag CDN di bagian paling atas (`<head>`)**: Pastikan 3 baris `<script>` library Excel & PDF menggunakan URL lengkap dari `index.html` awal Anda (`xlsx.full.min.js`, `jspdf.umd.min.js`, `jspdf.plugin.autotable.min.js`) agar tombol **Export Excel** dan **Export PDF** tetap berjalan normal.
-2. **Form Login di Bagian 2B**: Pastikan baris input username di dalam `<form id="loginForm">` tertulis utuh:
-   ```html
-   <div class="form-group">
-     <label for="loginIdentity">Email atau Username</label>
-     <input type="text" id="loginIdentity" class="form-control" placeholder="Masukkan email atau username" required>
-   </div>
-3. Deploy Ulang Google Apps Script: Setelah Code.gs (Bagian 1A + 1B) disimpan, klik Deploy > Manage deployments > Edit (ikon pensil) > New version > Deploy, dan izinkan akses Google Drive jika diminta.
-Apakah semua bagian sudah berhasil digabungkan, atau ada bagian tertentu yang mengalami kendala saat dijalankan?
-Coba tanpa personalisasi
