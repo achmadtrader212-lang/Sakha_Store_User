@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portal Admin - Sakha Store</title>
+  <title>Portal Admin - Kharsen Store</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -1006,9 +1006,9 @@ tbody tr.clickable-db-row:hover {
   <section id="loginSection">
     <div class="login-card">
       <div class="logo-wrapper" id="loginLogoBox">
-        <span class="logo-placeholder">SAKHA STORE</span>
+        <span class="logo-placeholder">Kharsen STORE</span>
       </div>
-      <h1 class="login-title">Selamat datang di Portal User Sakha Store</h1>
+      <h1 class="login-title">Selamat datang di Portal User Kharsen Store</h1>
       <p class="login-subtitle">Silahkan Login</p>
 
       <div id="loginError" class="alert-error"></div>
@@ -1037,7 +1037,7 @@ tbody tr.clickable-db-row:hover {
             <span style="font-weight:800; color:#1e3a8a; font-size:12px;">SS</span>
           </div>
           <div class="sidebar-brand-text">
-            <h3>Sakha Store</h3>
+            <h3>Kharsen Store</h3>
             <span>Admin E-Commerce</span>
           </div>
         </div>
@@ -1155,7 +1155,7 @@ tbody tr.clickable-db-row:hover {
             </div>
           </div>
 
-          <div id="tableLoading" class="loading-state">Memuat data Sakha Store...</div>
+          <div id="tableLoading" class="loading-state">Memuat data Kharsen Store...</div>
           <div id="tableEmpty" class="empty-state" style="display:none;">Belum ada data yang tersedia.</div>
 
           <div class="table-container" id="tableWrapper" style="display:none;">
@@ -1480,7 +1480,7 @@ tbody tr.clickable-db-row:hover {
         const res = await fetch(`${SCRIPT_URL}?action=getLogo`);
         const json = await res.json();
         if (json.success && json.logoDataUrl) {
-          const imgHtml = `<img src="${json.logoDataUrl}" alt="Logo Sakha Store">`;
+          const imgHtml = `<img src="${json.logoDataUrl}" alt="Logo Kharsen Store">`;
           document.getElementById("loginLogoBox").innerHTML = imgHtml;
           document.getElementById("sidebarLogoBox").innerHTML = imgHtml;
         }
@@ -1490,18 +1490,18 @@ tbody tr.clickable-db-row:hover {
     }
 
     function checkSavedSession() {
-      const savedUser = sessionStorage.getItem("sakhaAdminUser");
+      const savedUser = sessionStorage.getItem("KharsenAdminUser");
       if (savedUser) {
         try {
           currentAdminUser = JSON.parse(savedUser);
           if (currentAdminUser && typeof currentAdminUser === "object") {
             showDashboard(currentAdminUser);
           } else {
-            sessionStorage.removeItem("sakhaAdminUser");
+            sessionStorage.removeItem("KharsenAdminUser");
           }
         } catch (err) {
           console.warn("Sesi tersimpan tidak valid:", err);
-          sessionStorage.removeItem("sakhaAdminUser");
+          sessionStorage.removeItem("KharsenAdminUser");
         }
       }
     }
@@ -1526,7 +1526,7 @@ tbody tr.clickable-db-row:hover {
 
         if (json.success) {
           currentAdminUser = json.user;
-          sessionStorage.setItem("sakhaAdminUser", JSON.stringify(json.user));
+          sessionStorage.setItem("KharsenAdminUser", JSON.stringify(json.user));
           showDashboard(json.user);
         } else {
           errorBox.textContent = json.message || "Login gagal.";
@@ -1549,7 +1549,7 @@ tbody tr.clickable-db-row:hover {
     }
 
     function handleLogout() {
-      sessionStorage.removeItem("sakhaAdminUser");
+      sessionStorage.removeItem("KharsenAdminUser");
       currentAdminUser = null;
       document.getElementById("appSection").style.display = "none";
       document.getElementById("loginSection").style.display = "flex";
@@ -3043,7 +3043,7 @@ document.getElementById("tableWrapper").style.display = "block";
       const ws = XLSX.utils.aoa_to_sheet(wsData);
       XLSX.utils.book_append_sheet(wb, ws, currentSheet);
       const dateTag = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `SakhaStore_${currentSheet}_${dateTag}.xlsx`);
+      XLSX.writeFile(wb, `KharsenStore_${currentSheet}_${dateTag}.xlsx`);
     }
 
     function exportToPDF() {
@@ -3061,7 +3061,7 @@ document.getElementById("tableWrapper").style.display = "block";
       const orientation = exportHeaders.length > 7 ? "l" : "p";
       const doc = new jsPDF({ orientation: orientation, unit: "mm", format: "a4" });
       doc.setFontSize(14);
-      doc.text(`Sakha Store - Laporan ${currentMenuTitle}`, 14, 15);
+      doc.text(`Kharsen Store - Laporan ${currentMenuTitle}`, 14, 15);
       doc.setFontSize(9);
       doc.setTextColor(100);
       doc.text(`Sheet: ${currentSheet} | Dicetak pada: ${getClientTimestamp()}`, 14, 21);
@@ -3083,7 +3083,7 @@ document.getElementById("tableWrapper").style.display = "block";
         }
       });
       const dateTag = new Date().toISOString().slice(0, 10);
-      doc.save(`SakhaStore_${currentSheet}_${dateTag}.pdf`);
+      doc.save(`KharsenStore_${currentSheet}_${dateTag}.pdf`);
     }
     function escapeHtml(text) {
       const str = String(text || "");
