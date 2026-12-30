@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portal Admin - Kharsen Store</title>
+  <title>Portal Admin - Kharsen Sport</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -1006,9 +1006,9 @@ tbody tr.clickable-db-row:hover {
   <section id="loginSection">
     <div class="login-card">
       <div class="logo-wrapper" id="loginLogoBox">
-        <span class="logo-placeholder">Kharsen STORE</span>
+        <span class="logo-placeholder">Kharsen Sport</span>
       </div>
-      <h1 class="login-title">Selamat datang di Portal User Kharsen Store</h1>
+      <h1 class="login-title">Selamat datang di Portal User Kharsen Sport</h1>
       <p class="login-subtitle">Silahkan Login</p>
 
       <div id="loginError" class="alert-error"></div>
@@ -1037,7 +1037,7 @@ tbody tr.clickable-db-row:hover {
             <span style="font-weight:800; color:#1e3a8a; font-size:12px;">SS</span>
           </div>
           <div class="sidebar-brand-text">
-            <h3>Kharsen Store</h3>
+            <h3>Kharsen Sport</h3>
             <span>Admin E-Commerce</span>
           </div>
         </div>
@@ -1155,7 +1155,7 @@ tbody tr.clickable-db-row:hover {
             </div>
           </div>
 
-          <div id="tableLoading" class="loading-state">Memuat data Kharsen Store...</div>
+          <div id="tableLoading" class="loading-state">Memuat data Kharsen Sport...</div>
           <div id="tableEmpty" class="empty-state" style="display:none;">Belum ada data yang tersedia.</div>
 
           <div class="table-container" id="tableWrapper" style="display:none;">
@@ -1480,7 +1480,7 @@ tbody tr.clickable-db-row:hover {
         const res = await fetch(`${SCRIPT_URL}?action=getLogo`);
         const json = await res.json();
         if (json.success && json.logoDataUrl) {
-          const imgHtml = `<img src="${json.logoDataUrl}" alt="Logo Kharsen Store">`;
+          const imgHtml = `<img src="${json.logoDataUrl}" alt="Logo Kharsen Sport">`;
           document.getElementById("loginLogoBox").innerHTML = imgHtml;
           document.getElementById("sidebarLogoBox").innerHTML = imgHtml;
         }
@@ -3061,7 +3061,7 @@ document.getElementById("tableWrapper").style.display = "block";
       const orientation = exportHeaders.length > 7 ? "l" : "p";
       const doc = new jsPDF({ orientation: orientation, unit: "mm", format: "a4" });
       doc.setFontSize(14);
-      doc.text(`Kharsen Store - Laporan ${currentMenuTitle}`, 14, 15);
+      doc.text(`Kharsen Sport - Laporan ${currentMenuTitle}`, 14, 15);
       doc.setFontSize(9);
       doc.setTextColor(100);
       doc.text(`Sheet: ${currentSheet} | Dicetak pada: ${getClientTimestamp()}`, 14, 21);
