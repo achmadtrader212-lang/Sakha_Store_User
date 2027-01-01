@@ -1246,57 +1246,35 @@
     </div>
   </section>
   <!-- ================= MODAL DETAIL TRANSAKSI & BUKTI TRANSFER ================= -->
-  <div class="modal-overlay" id="orderDetailModal">
+  <!-- ================= MODAL TAMBAH PRODUK DATABASE MODERN ================= -->
+  <div class="modal-overlay" id="addDatabaseModal">
     <div class="modal-card modal-xl">
       <div class="modal-header">
-        <h3 id="txModalTitle">Detail Transaksi Pesanan</h3>
-        <button class="btn-close" onclick="closeOrderDetailModal()">&times;</button>
+        <h3>+ Tambah Produk Baru ke DataBase</h3>
+        <button type="button" class="btn-close" onclick="closeAddDatabaseModal()">&times;</button>
       </div>
-      <div class="modal-body">
-        <div class="tx-detail-grid">
-          <div class="tx-info-card">
-            <div class="tx-info-title">Informasi Lengkap Pesanan</div>
-            <div class="tx-kv-list" id="txKeyValueList"></div>
-          </div>
-
-          <div>
-            <div class="tx-info-title">Bukti Transfer (Google Drive)</div>
-            <div class="proof-box" id="txProofContainer">
-              <span style="color:#64748b; font-size:13px;">Memuat bukti transfer...</span>
+      <form id="addDatabaseForm" onsubmit="submitAddDatabaseProduct(event)">
+        <div class="modal-body">
+          <div class="add-db-layout">
+            <div class="tx-info-card">
+              <div class="tx-info-title">Informasi Produk Baru</div>
+              <div class="add-db-form-grid" id="addDbFieldsContainer"></div>
             </div>
-
-            <div class="status-action-panel" id="txStatusActionPanel">
-              <div class="vertical-field">
-                <label>Status Pesanan Saat Ini & Tindak Lanjut</label>
-                <div id="txCurrentStatusBadge" style="margin-bottom: 6px;"></div>
-                <select id="txNextStatusSelect" onchange="onNextStatusChange()"></select>
-              </div>
-
-              <div class="resi-input-group" id="txResiGroup">
-                <div class="vertical-field">
-                  <label>Nomor Resi Pengiriman <span style="color:#dc2626;">*WAJIB DIISI</span></label>
-                  <input type="text" id="txResiInput" placeholder="Masukkan nomor resi ekspedisi...">
-                </div>
-                <p style="font-size:11px; color:#1e40af; margin-top:6px;">
-                  *Otomatis mencatat data pengiriman ini ke sistem <strong>Out</strong>.
-                </p>
-              </div>
-
-              <div id="txRejectWarning" style="display:none; margin-top:10px; padding:10px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:12px; color:#b91c1c;">
-                <strong>Perhatian:</strong> Memilih <strong>Reject</strong> akan mengunci status pesanan secara permanen dan mengembalikan Qty barang ke <strong>Database</strong>.
-              </div>
-
-              <div id="txLockedNotice" style="display:none; font-size:12px; color:#475569; margin-top:6px; font-weight:600;">
-                Status pesanan ini sudah final dan terkunci (tidak dapat diubah kembali).
-              </div>
+            <div class="tx-info-card">
+              <div class="tx-info-title">Upload Foto Produk (Link 1 – Link 5)</div>
+              <p style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
+                Nama file otomatis mengikuti <strong>&lt;Barcode&gt;_&lt;Article&gt;_1.jpg</strong> s/d <strong>_5.jpg</strong> di Google Drive.
+              </p>
+              <div id="addDbMultiUploadBox" style="margin-bottom: 10px;"></div>
+              <div class="product-photos-grid" id="addDbPhotosGrid"></div>
             </div>
           </div>
         </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-cancel" onclick="closeOrderDetailModal()">Tutup</button>
-        <button type="button" id="btnSubmitOrderStatus" class="btn btn-primary" onclick="submitOrderStatusUpdate()">Simpan Perubahan Status</button>
-      </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-cancel" onclick="closeAddDatabaseModal()">Batal</button>
+          <button type="submit" id="btnSubmitAddDb" class="btn btn-primary">Simpan Produk &amp; Foto</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -2551,24 +2529,72 @@
         container.appendChild(fieldDiv);
       });
 
+            // Buat tombol Pilih Banyak Foto lewat DOM (aman dari filter GitHub)
+      const multiBox = document.getElementById("addDbMultiUploadBox");
+      if (multiBox) {
+        multiBox.innerHTML = "";
+        const multiInp = document.createElement("input");
+        multiInp.type = "file";
+        multiInp.id = "addDbMultiFileInput";
+        multiInp.accept = "image/*";
+        multiInp.multiple = true;
+        multiInp.style.display = "none";
+        multiInp.addEventListener("change", handleAddDbMultiPhotoSelect);
+
+        const multiBtn = document.createElement("button");
+        multiBtn.type = "button";
+        multiBtn.className = "btn btn-primary";
+        multiBtn.style.cssText = "width: 100%; font-size: 12px;";
+        multiBtn.textContent = "Pilih Banyak Foto Sekaligus (Maks. 5 Foto)";
+        multiBtn.addEventListener("click", () => multiInp.click());
+
+        multiBox.appendChild(multiInp);
+        multiBox.appendChild(multiBtn);
+      }
+
+      // Buat 5 slot foto Link 1 - Link 5 lewat DOM
       for (let slot = 1; slot <= 5; slot++) {
         const card = document.createElement("div");
         card.className = "photo-slot-card";
-        card.innerHTML = `
-          <div class="photo-slot-title">Link ${slot}</div>
-          <div class="photo-preview-box" id="addDbPhotoPreview_${slot}">
-            <span>Belum dipilih</span>
-          </div>
-          <div id="addDbPhotoName_${slot}" style="font-size:10px; color:#475569; word-break:break-all;">produk_${slot}.jpg</div>
-          <input type="file" id="addDbFileInput_${slot}" accept="image/*" style="display:none;" onchange="handleAddDbPhotoSelect(event, ${slot})">
-          <button type="button" class="btn-upload-slot" onclick="document.getElementById('addDbFileInput_${slot}').click()">Pilih Foto</button>
-        `;
+
+        const titleDiv = document.createElement("div");
+        titleDiv.className = "photo-slot-title";
+        titleDiv.textContent = `Link ${slot}`;
+
+        const previewBox = document.createElement("div");
+        previewBox.className = "photo-preview-box";
+        previewBox.id = `addDbPhotoPreview_${slot}`;
+        previewBox.innerHTML = `<span>Belum dipilih</span>`;
+
+        const nameDiv = document.createElement("div");
+        nameDiv.id = `addDbPhotoName_${slot}`;
+        nameDiv.style.cssText = "font-size:10px; color:#475569; word-break:break-all;";
+        nameDiv.textContent = `produk_${slot}.jpg`;
+
+        const fileInp = document.createElement("input");
+        fileInp.type = "file";
+        fileInp.id = `addDbFileInput_${slot}`;
+        fileInp.accept = "image/*";
+        fileInp.style.display = "none";
+        fileInp.addEventListener("change", (ev) => handleAddDbPhotoSelect(ev, slot));
+
+        const slotBtn = document.createElement("button");
+        slotBtn.type = "button";
+        slotBtn.className = "btn-upload-slot";
+        slotBtn.textContent = "Pilih Foto";
+        slotBtn.addEventListener("click", () => fileInp.click());
+
+        card.appendChild(titleDiv);
+        card.appendChild(previewBox);
+        card.appendChild(nameDiv);
+        card.appendChild(fileInp);
+        card.appendChild(slotBtn);
         photosGrid.appendChild(card);
       }
 
       updateAddDbPhotoLabels();
       document.getElementById("addDatabaseModal").style.display = "flex";
-    }
+
 
     function getAddDbBaseFileName() {
       const cols = getProductColIndexes();
