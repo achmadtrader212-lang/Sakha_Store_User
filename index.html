@@ -1332,6 +1332,20 @@
                   <input type="date" id="prodPromoEndInput">
                 </div>
               </div>
+            <div class="tx-info-card">
+              <div class="tx-info-title">Upload Foto Produk (Link 1 – Link 5)</div>
+              <p style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
+                Nama file otomatis mengikuti <strong>&lt;Barcode&gt;_&lt;Article&gt;_1.jpg</strong> s/d <strong>_5.jpg</strong> di Google Drive.
+              </p>
+              
+              <!-- TOMBOL BARU: PILIH BANYAK FOTO SEKALIGUS -->
+              <input type="file" id="addDbMultiFileInput" accept="image/*" multiple style="display:none;" onchange="handleAddDbMultiPhotoSelect(event)">
+              <button type="button" class="btn btn-primary" style="width: 100%; margin-bottom: 10px; font-size: 12px;" onclick="document.getElementById('addDbMultiFileInput').click()">
+                Pilih Banyak Foto Sekaligus (Maks. 5 Foto)
+              </button>
+
+              <div class="product-photos-grid" id="addDbPhotosGrid"></div>
+            </div>
 
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
                 <div class="vertical-field">
@@ -1976,13 +1990,16 @@
         return -1;
       };
 
+      const detectedVarian = findExactOrIncludes(["varian", "variant", "size", "ukuran"]);
+
       return {
         barcodeArticle: findExactOrIncludes(["barcode_article", "barcode article"]),
         barcode: findExactOrIncludes(["barcode"]),
         kategori: findExactOrIncludes(["jenis barang", "kategori", "sub kategori", "category"]),
         article: findExactOrIncludes(["article", "artikel", "kode barang"]),
-        varian: findExactOrIncludes(["varian", "variant", "size"]),
+        varian: detectedVarian !== -1 ? detectedVarian : (currentHeaders.length > 8 ? 8 : -1),
         nama: findExactOrIncludes(["nama barang", "nama produk"]),
+        stock: findExactOrIncludes(["stock", "stok", "qty", "jumlah"]),
         hargaJual: findExactOrIncludes(["harga jual"]),
         diskon: findExactOrIncludes(["diskon", "discount"]),
         hargaPromo: findExactOrIncludes(["harga promo"]),
@@ -1998,6 +2015,7 @@
         ]
       };
     }
+
 
     function parseRupiahNumber(val) {
       let str = String(val || "0").trim();
@@ -2335,7 +2353,7 @@
       document.getElementById("varianOptionModal").style.display = "flex";
     }
 
-    function saveVarianModal() {
+        function saveVarianModal() {
       if (!activeVarianTargetInputId) return;
       const pairs = [];
       let totalStock = 0;
@@ -2358,12 +2376,15 @@
         targetEl.value = pairs.join("|");
       }
 
-      // Otomatis isi kolom Stock utama dengan total stok seluruh varian
       const cols = getProductColIndexes();
       const stockFieldId = activeStockTargetInputId || (cols.stock !== -1 ? `addDbCol_${cols.stock}` : null);
       if (stockFieldId) {
         const stockEl = document.getElementById(stockFieldId);
         if (stockEl) stockEl.value = totalStock;
+      }
+
+      if (activeVarianTargetInputId === "prodVarianInput" && activeProductRowObj && cols.stock !== -1) {
+        activeProductRowObj.data[cols.stock] = totalStock;
       }
 
       closeVarianModal();
@@ -2571,10 +2592,30 @@
         }
       }
     }
-    function handleAddDbPhotoSelect(event, slot) {
+        function handleAddDbPhotoSelect(event, slot) {
       const file = event.target.files[0];
       if (!file) return;
+      processSingleAddDbPhoto(file, slot);
+    }
 
+    function handleAddDbMultiPhotoSelect(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      const selectedFiles = files.slice(0, 5);
+      if (files.length > 5) {
+        alert("Maksimal 5 foto yang akan di-upload (untuk slot Link 1 sampai Link 5).");
+      }
+
+      selectedFiles.forEach((file, idx) => {
+        const slot = idx + 1;
+        processSingleAddDbPhoto(file, slot);
+      });
+
+      event.target.value = "";
+    }
+
+    function processSingleAddDbPhoto(file, slot) {
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
@@ -2596,7 +2637,9 @@
           };
 
           const box = document.getElementById(`addDbPhotoPreview_${slot}`);
-          box.innerHTML = `<img src="${jpgDataUrl}" alt="${escapeHtml(fileName)}">`;
+          if (box) {
+            box.innerHTML = `<img src="${jpgDataUrl}" alt="${escapeHtml(fileName)}">`;
+          }
         };
         img.src = e.target.result;
       };
