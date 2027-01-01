@@ -2527,6 +2527,7 @@
     }
     async function openAddDatabaseModal() {
       addDbPendingPhotos = {};
+      addDbPendingSizeGuide = null;
       if (kategoriListCache.length === 0) {
         await fetchKategoriList();
       }
@@ -2574,6 +2575,52 @@
         if (hLower.includes("deskripsi") || hLower.includes("keterangan")) {
           fieldDiv.classList.add("full-span");
         }
+                if (hLower.includes("panduan ukuran") || hLower.includes("size guide") || colIdx === 25) {
+          const lbl = document.createElement("label");
+          lbl.innerHTML = `<span>${escapeHtml(headerName || "Panduan Ukuran")}</span> <span class="badge-auto">UPLOAD FOTO</span>`;
+          fieldDiv.appendChild(lbl);
+
+          const uploadBox = document.createElement("div");
+          uploadBox.style.cssText = "background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:10px; text-align:center; display:flex; flex-direction:column; gap:6px;";
+
+          const prevDiv = document.createElement("div");
+          prevDiv.id = "addDbSizeGuidePreview";
+          prevDiv.style.cssText = "width:100%; height:90px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:11px; color:#64748b;";
+          prevDiv.innerHTML = `<span>Belum dipilih</span>`;
+
+          const nameDiv = document.createElement("div");
+          nameDiv.id = "addDbSizeGuideFileName";
+          nameDiv.style.cssText = "font-size:10px; color:#475569; word-break:break-all; font-weight:600;";
+          nameDiv.textContent = getAddDbSizeGuideFileName();
+
+          const hiddenValInp = document.createElement("input");
+          hiddenValInp.type = "hidden";
+          hiddenValInp.id = `addDbCol_${colIdx}`;
+          hiddenValInp.dataset.colIdx = colIdx;
+
+          const fileInp = document.createElement("input");
+          fileInp.type = "file";
+          fileInp.id = "addDbSizeGuideFileInput";
+          fileInp.accept = "image/*";
+          fileInp.style.display = "none";
+          fileInp.addEventListener("change", handleAddDbSizeGuideSelect);
+
+          const btnPick = document.createElement("button");
+          btnPick.type = "button";
+          btnPick.className = "btn-upload-slot";
+          btnPick.textContent = "Pilih Foto Panduan Ukuran";
+          btnPick.addEventListener("click", () => fileInp.click());
+
+          uploadBox.appendChild(prevDiv);
+          uploadBox.appendChild(nameDiv);
+          uploadBox.appendChild(hiddenValInp);
+          uploadBox.appendChild(fileInp);
+          uploadBox.appendChild(btnPick);
+          fieldDiv.appendChild(uploadBox);
+          container.appendChild(fieldDiv);
+          return;
+        }
+
 
         if (colIdx === cols.varian || hLower === "varian" || hLower === "size") {
           fieldDiv.classList.add("full-span");
@@ -2835,52 +2882,7 @@
         if (el && el.type === "date" && val) {
           val = formatDateInputToIndo(val);
         }
-                if (hLower.includes("panduan ukuran") || hLower.includes("size guide") || colIdx === 25) {
-          const lbl = document.createElement("label");
-          lbl.innerHTML = `<span>${escapeHtml(headerName || "Panduan Ukuran")}</span> <span class="badge-auto">UPLOAD FOTO</span>`;
-          fieldDiv.appendChild(lbl);
-
-          const uploadBox = document.createElement("div");
-          uploadBox.style.cssText = "background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:10px; text-align:center; display:flex; flex-direction:column; gap:6px;";
-
-          const prevDiv = document.createElement("div");
-          prevDiv.id = "addDbSizeGuidePreview";
-          prevDiv.style.cssText = "width:100%; height:90px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:11px; color:#64748b;";
-          prevDiv.innerHTML = `<span>Belum dipilih</span>`;
-
-          const nameDiv = document.createElement("div");
-          nameDiv.id = "addDbSizeGuideFileName";
-          nameDiv.style.cssText = "font-size:10px; color:#475569; word-break:break-all; font-weight:600;";
-          nameDiv.textContent = getAddDbSizeGuideFileName();
-
-          const hiddenValInp = document.createElement("input");
-          hiddenValInp.type = "hidden";
-          hiddenValInp.id = `addDbCol_${colIdx}`;
-          hiddenValInp.dataset.colIdx = colIdx;
-
-          const fileInp = document.createElement("input");
-          fileInp.type = "file";
-          fileInp.id = "addDbSizeGuideFileInput";
-          fileInp.accept = "image/*";
-          fileInp.style.display = "none";
-          fileInp.addEventListener("change", handleAddDbSizeGuideSelect);
-
-          const btnPick = document.createElement("button");
-          btnPick.type = "button";
-          btnPick.className = "btn-upload-slot";
-          btnPick.textContent = "Pilih Foto Panduan Ukuran";
-          btnPick.addEventListener("click", () => fileInp.click());
-
-          uploadBox.appendChild(prevDiv);
-          uploadBox.appendChild(nameDiv);
-          uploadBox.appendChild(hiddenValInp);
-          uploadBox.appendChild(fileInp);
-          uploadBox.appendChild(btnPick);
-          fieldDiv.appendChild(uploadBox);
-          container.appendChild(fieldDiv);
-          return;
-        }
-        if (colIdx === cols.kategori && selectedSubKategori) {
+          if (colIdx === cols.kategori && selectedSubKategori) {
           val = selectedSubKategori;
         }
         rowValues.push(val);
@@ -2924,6 +2926,7 @@
     function closeAddDatabaseModal() {
       document.getElementById("addDatabaseModal").style.display = "none";
       addDbPendingPhotos = {};
+      addDbPendingSizeGuide = null;
     }
 
     // ================= LOGIKA BARANG MASUK (SHEET IN) =================
