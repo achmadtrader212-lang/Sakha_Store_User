@@ -1088,21 +1088,18 @@
       <p class="login-subtitle">Silahkan Login</p>
 
       <div id="loginError" class="alert-error"></div>
-      <form id="loginForm" onsubmit="handleLogin(event)">
+           <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="form-group">
           Email atau Username</label>
           
         </div>
         <div class="form-group">
-          <label for="loginIdentity">Username</label>
-          <input type="password" id="loginIdentity" name="identity" class="form-control"
-                placeholder="Masukkan email atau username" autocomplete="username" required>
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" name="password" class="form-control"
+                 placeholder="Masukkan password" autocomplete="current-password" required>
         </div>
         <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-full">Masuk ke Dashboard</button>
       </form>
-
-
-
 
     </div>
   </section>
