@@ -1319,8 +1319,10 @@
                 <input type="text" id="prodVarianInput" class="varian-trigger-input" readonly placeholder="Klik untuk mengisi hingga 10 opsi varian..." onclick="openVarianModal('prodVarianInput')">
               </div>
 
-              <label for="prodDeskripsiInput">Edit Deskripsi Produk <span class="badge-auto">DAPAT DIEDIT</span></label>
-              <textarea id="prodDeskripsiInput" rows="3" placeholder="Masukkan deskripsi produk..."></textarea>
+              <label for="prodDeskripsiInput">Edit Deskripsi Produk <span class="badge-auto">KLIK POPUP FULL</span></label>
+              <textarea id="prodDeskripsiInput" rows="3" readonly class="varian-trigger-input"
+                placeholder="Klik di sini untuk membuka editor deskripsi layar penuh..."
+                onclick="openDeskripsiModal('prodDeskripsiInput')"></textarea>
 
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
                 <div class="vertical-field">
@@ -1410,6 +1412,27 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-cancel" onclick="closeVarianModal()">Batal</button>
         <button type="button" class="btn btn-primary" onclick="saveVarianModal()">Simpan Varian</button>
+      </div>
+    </div>
+  </div>
+  <!-- ================= POPUP EDITOR DESKRIPSI FULL ================= -->
+  <div class="modal-overlay" id="deskripsiEditorModal" style="z-index: 90;">
+    <div class="modal-card" style="max-width: 820px; width: 95%; height: 85vh;">
+      <div class="modal-header">
+        <h3>Editor Deskripsi Produk</h3>
+        <button type="button" class="btn-close" onclick="closeDeskripsiModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="flex: 1; display: flex; flex-direction: column;">
+        <p style="font-size: 12px; color: #475569; background: #eff6ff; padding: 10px 12px; border-radius: 8px; border: 1px solid #bfdbfe;">
+          Ketik detail, spesifikasi bahan, keunggulan, atau catatan produk dengan leluasa di area bawah ini.
+        </p>
+        <textarea id="deskripsiFullTextarea"
+          style="flex: 1; width: 100%; padding: 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; line-height: 1.6; resize: none;"
+          placeholder="Tulis deskripsi lengkap produk di sini..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeDeskripsiModal()">Batal</button>
+        <button type="button" class="btn btn-primary" onclick="saveDeskripsiModal()">Gunakan Deskripsi</button>
       </div>
     </div>
   </div>
@@ -2377,6 +2400,37 @@
 
       closeVarianModal();
     }
+        let activeDeskripsiTargetInputId = null;
+
+    function openDeskripsiModal(targetInputId) {
+      activeDeskripsiTargetInputId = targetInputId;
+      const targetEl = document.getElementById(targetInputId);
+      const fullTextarea = document.getElementById("deskripsiFullTextarea");
+      if (fullTextarea) {
+        fullTextarea.value = targetEl ? targetEl.value : "";
+      }
+      document.getElementById("deskripsiEditorModal").style.display = "flex";
+      setTimeout(() => {
+        if (fullTextarea) fullTextarea.focus();
+      }, 50);
+    }
+
+    function saveDeskripsiModal() {
+      if (activeDeskripsiTargetInputId) {
+        const targetEl = document.getElementById(activeDeskripsiTargetInputId);
+        const fullTextarea = document.getElementById("deskripsiFullTextarea");
+        if (targetEl && fullTextarea) {
+          targetEl.value = fullTextarea.value;
+        }
+      }
+      closeDeskripsiModal();
+    }
+
+    function closeDeskripsiModal() {
+      document.getElementById("deskripsiEditorModal").style.display = "none";
+      activeDeskripsiTargetInputId = null;
+    }
+
 
 
     function closeVarianModal() {
@@ -2512,7 +2566,19 @@
         if (hLower.includes("deskripsi") || hLower.includes("keterangan")) {
           inputEl = document.createElement("textarea");
           inputEl.rows = 3;
-          inputEl.placeholder = `Masukkan ${headerName}...`;
+          inputEl.readOnly = true;
+          inputEl.className = "varian-trigger-input";
+          inputEl.placeholder = "Klik untuk mengetik deskripsi di layar penuh...";
+          inputEl.addEventListener("click", () => openDeskripsiModal(`addDbCol_${colIdx}`));
+        } else if (hLower === "gender" || hLower.includes("jenis kelamin")) {
+          inputEl = document.createElement("select");
+          const genderOptions = ["", "Mens", "Womens", "All", "Others"];
+          genderOptions.forEach(gVal => {
+            const opt = document.createElement("option");
+            opt.value = gVal;
+            opt.textContent = gVal === "" ? "-- Pilih Gender --" : gVal;
+            inputEl.appendChild(opt);
+          });
         } else {
           inputEl = document.createElement("input");
           inputEl.type = inputType;
@@ -2521,6 +2587,7 @@
             inputEl.placeholder = `Masukkan ${headerName}...`;
           }
         }
+
 
         inputEl.id = `addDbCol_${colIdx}`;
         inputEl.dataset.colIdx = colIdx;
