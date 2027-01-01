@@ -2276,23 +2276,61 @@
       subSelect.disabled = false;
     }
 
-    function openVarianModal(targetInputId) {
+       let activeStockTargetInputId = null;
+
+    function openVarianModal(targetInputId, stockInputId = null) {
       activeVarianTargetInputId = targetInputId;
+      activeStockTargetInputId = stockInputId;
+
       const targetEl = document.getElementById(targetInputId);
       const currentVal = targetEl ? String(targetEl.value || "").trim() : "";
       const parts = currentVal ? currentVal.split("|").map(s => s.trim()) : [];
 
       const grid = document.getElementById("varianInputsGrid");
       grid.innerHTML = "";
+      grid.style.gridTemplateColumns = "1fr";
 
       for (let i = 0; i < 10; i++) {
-        const field = document.createElement("div");
-        field.className = "vertical-field";
-        field.innerHTML = `
-          <label>Opsi Varian ${i + 1}</label>
-          <input type="text" id="varianOptInput_${i}" value="${escapeHtml(parts[i] || "")}" placeholder="Contoh: S / Merah / 42">
-        `;
-        grid.appendChild(field);
+        let varName = "";
+        let varQty = "";
+
+        if (parts[i]) {
+          const splitPair = parts[i].split(":");
+          varName = (splitPair[0] || "").trim();
+          varQty = splitPair[1] !== undefined ? splitPair[1].trim() : "";
+        }
+
+        const rowWrap = document.createElement("div");
+        rowWrap.style.cssText = "display:grid; grid-template-columns: 2fr 1fr; gap:8px; align-items:end; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #e2e8f0;";
+
+        const colVar = document.createElement("div");
+        colVar.className = "vertical-field";
+        const lblVar = document.createElement("label");
+        lblVar.textContent = `Opsi Varian ${i + 1}`;
+        const inpVar = document.createElement("input");
+        inpVar.type = "text";
+        inpVar.id = `varianOptInput_${i}`;
+        inpVar.value = varName;
+        inpVar.placeholder = "Contoh: M / Merah / 42";
+        colVar.appendChild(lblVar);
+        colVar.appendChild(inpVar);
+
+        const colQty = document.createElement("div");
+        colQty.className = "vertical-field";
+        const lblQty = document.createElement("label");
+        lblQty.textContent = "Stok";
+        const inpQty = document.createElement("input");
+        inpQty.type = "number";
+        inpQty.min = "0";
+        inpQty.id = `varianQtyInput_${i}`;
+        inpQty.value = varQty;
+        inpQty.placeholder = "0";
+        colQty.appendChild(lblQty);
+        colQty.appendChild(inpQty);
+
+        rowWrap.appendChild(colVar);
+        rowWrap.appendChild(colQty);
+        grid.appendChild(rowWrap);
       }
 
       document.getElementById("varianOptionModal").style.display = "flex";
@@ -2300,24 +2338,38 @@
 
     function saveVarianModal() {
       if (!activeVarianTargetInputId) return;
-      const values = [];
+      const pairs = [];
+      let totalStock = 0;
+
       for (let i = 0; i < 10; i++) {
-        const inp = document.getElementById(`varianOptInput_${i}`);
-        if (inp) {
-          const v = inp.value.trim();
-          if (v !== "") {
-            values.push(v);
+        const inpVar = document.getElementById(`varianOptInput_${i}`);
+        const inpQty = document.getElementById(`varianQtyInput_${i}`);
+        if (inpVar) {
+          const vName = inpVar.value.trim().replace(/[|:]/g, "");
+          const vQty = inpQty && inpQty.value !== "" ? Math.max(0, parseInt(inpQty.value, 10) || 0) : 0;
+          if (vName !== "") {
+            pairs.push(`${vName}:${vQty}`);
+            totalStock += vQty;
           }
         }
       }
 
-      const combined = values.join("|");
       const targetEl = document.getElementById(activeVarianTargetInputId);
       if (targetEl) {
-        targetEl.value = combined;
+        targetEl.value = pairs.join("|");
       }
+
+      // Otomatis isi kolom Stock utama dengan total stok seluruh varian
+      const cols = getProductColIndexes();
+      const stockFieldId = activeStockTargetInputId || (cols.stock !== -1 ? `addDbCol_${cols.stock}` : null);
+      if (stockFieldId) {
+        const stockEl = document.getElementById(stockFieldId);
+        if (stockEl) stockEl.value = totalStock;
+      }
+
       closeVarianModal();
     }
+
 
     function closeVarianModal() {
       document.getElementById("varianOptionModal").style.display = "none";
