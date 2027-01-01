@@ -1245,36 +1245,58 @@
       </main>
     </div>
   </section>
-  <!-- ================= MODAL DETAIL TRANSAKSI & BUKTI TRANSFER ================= -->
-  <!-- ================= MODAL TAMBAH PRODUK DATABASE MODERN ================= -->
-  <div class="modal-overlay" id="addDatabaseModal">
+   <!-- ================= MODAL DETAIL TRANSAKSI & BUKTI TRANSFER ================= -->
+  <div class="modal-overlay" id="orderDetailModal">
     <div class="modal-card modal-xl">
       <div class="modal-header">
-        <h3>+ Tambah Produk Baru ke DataBase</h3>
-        <button type="button" class="btn-close" onclick="closeAddDatabaseModal()">&times;</button>
+        <h3 id="txModalTitle">Detail Transaksi Pesanan</h3>
+        <button type="button" class="btn-close" onclick="closeOrderDetailModal()">&times;</button>
       </div>
-      <form id="addDatabaseForm" onsubmit="submitAddDatabaseProduct(event)">
-        <div class="modal-body">
-          <div class="add-db-layout">
-            <div class="tx-info-card">
-              <div class="tx-info-title">Informasi Produk Baru</div>
-              <div class="add-db-form-grid" id="addDbFieldsContainer"></div>
+      <div class="modal-body">
+        <div class="tx-detail-grid">
+          <div class="tx-info-card">
+            <div class="tx-info-title">Informasi Lengkap Pesanan</div>
+            <div class="tx-kv-list" id="txKeyValueList"></div>
+          </div>
+
+          <div>
+            <div class="tx-info-title">Bukti Transfer (Google Drive)</div>
+            <div class="proof-box" id="txProofContainer">
+              <span style="color:#64748b; font-size:13px;">Memuat bukti transfer...</span>
             </div>
-            <div class="tx-info-card">
-              <div class="tx-info-title">Upload Foto Produk (Link 1 – Link 5)</div>
-              <p style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
-                Nama file otomatis mengikuti <strong>&lt;Barcode&gt;_&lt;Article&gt;_1.jpg</strong> s/d <strong>_5.jpg</strong> di Google Drive.
-              </p>
-              <div id="addDbMultiUploadBox" style="margin-bottom: 10px;"></div>
-              <div class="product-photos-grid" id="addDbPhotosGrid"></div>
+
+            <div class="status-action-panel" id="txStatusActionPanel">
+              <div class="vertical-field">
+                <label>Status Pesanan Saat Ini &amp; Tindak Lanjut</label>
+                <div id="txCurrentStatusBadge" style="margin-bottom: 6px;"></div>
+                <select id="txNextStatusSelect" onchange="onNextStatusChange()"></select>
+              </div>
+
+              <div class="resi-input-group" id="txResiGroup">
+                <div class="vertical-field">
+                  <label>Nomor Resi Pengiriman <span style="color:#dc2626;">*WAJIB DIISI</span></label>
+                  <input type="text" id="txResiInput" placeholder="Masukkan nomor resi ekspedisi...">
+                </div>
+                <p style="font-size:11px; color:#1e40af; margin-top:6px;">
+                  *Otomatis mencatat data pengiriman ini ke sistem <strong>Out</strong>.
+                </p>
+              </div>
+
+              <div id="txRejectWarning" style="display:none; margin-top:10px; padding:10px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:12px; color:#b91c1c;">
+                <strong>Perhatian:</strong> Memilih <strong>Reject</strong> akan mengunci status pesanan secara permanen dan mengembalikan Qty barang ke <strong>Database</strong>.
+              </div>
+
+              <div id="txLockedNotice" style="display:none; font-size:12px; color:#475569; margin-top:6px; font-weight:600;">
+                Status pesanan ini sudah final dan terkunci (tidak dapat diubah kembali).
+              </div>
             </div>
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-cancel" onclick="closeAddDatabaseModal()">Batal</button>
-          <button type="submit" id="btnSubmitAddDb" class="btn btn-primary">Simpan Produk &amp; Foto</button>
-        </div>
-      </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeOrderDetailModal()">Tutup</button>
+        <button type="button" id="btnSubmitOrderStatus" class="btn btn-primary" onclick="submitOrderStatusUpdate()">Simpan Perubahan Status</button>
+      </div>
     </div>
   </div>
 
@@ -1283,7 +1305,7 @@
     <div class="modal-card modal-xl">
       <div class="modal-header">
         <h3 id="prodModalTitle">Detail Produk</h3>
-        <button class="btn-close" onclick="closeProductDetailModal()">&times;</button>
+        <button type="button" class="btn-close" onclick="closeProductDetailModal()">&times;</button>
       </div>
       <div class="modal-body">
         <div class="product-detail-layout">
@@ -1310,20 +1332,6 @@
                   <input type="date" id="prodPromoEndInput">
                 </div>
               </div>
-            <div class="tx-info-card">
-              <div class="tx-info-title">Upload Foto Produk (Link 1 – Link 5)</div>
-              <p style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
-                Nama file otomatis mengikuti <strong>&lt;Barcode&gt;_&lt;Article&gt;_1.jpg</strong> s/d <strong>_5.jpg</strong> di Google Drive.
-              </p>
-              
-              <!-- TOMBOL BARU: PILIH BANYAK FOTO SEKALIGUS -->
-              <input type="file" id="addDbMultiFileInput" accept="image/*" multiple style="display:none;" onchange="handleAddDbMultiPhotoSelect(event)">
-              <button type="button" class="btn btn-primary" style="width: 100%; margin-bottom: 10px; font-size: 12px;" onclick="document.getElementById('addDbMultiFileInput').click()">
-                Pilih Banyak Foto Sekaligus (Maks. 5 Foto)
-              </button>
-
-              <div class="product-photos-grid" id="addDbPhotosGrid"></div>
-            </div>
 
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
                 <div class="vertical-field">
@@ -1353,12 +1361,13 @@
       </div>
     </div>
   </div>
+
   <!-- ================= MODAL TAMBAH PRODUK DATABASE MODERN ================= -->
   <div class="modal-overlay" id="addDatabaseModal">
     <div class="modal-card modal-xl">
       <div class="modal-header">
         <h3>+ Tambah Produk Baru ke DataBase</h3>
-        <button class="btn-close" onclick="closeAddDatabaseModal()">&times;</button>
+        <button type="button" class="btn-close" onclick="closeAddDatabaseModal()">&times;</button>
       </div>
       <form id="addDatabaseForm" onsubmit="submitAddDatabaseProduct(event)">
         <div class="modal-body">
@@ -1372,6 +1381,7 @@
               <p style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
                 Nama file otomatis mengikuti <strong>&lt;Barcode&gt;_&lt;Article&gt;_1.jpg</strong> s/d <strong>_5.jpg</strong> di Google Drive.
               </p>
+              <div id="addDbMultiUploadBox" style="margin-bottom: 10px;"></div>
               <div class="product-photos-grid" id="addDbPhotosGrid"></div>
             </div>
           </div>
@@ -2595,7 +2605,7 @@
       updateAddDbPhotoLabels();
       document.getElementById("addDatabaseModal").style.display = "flex";
 
-
+    }
     function getAddDbBaseFileName() {
       const cols = getProductColIndexes();
       const bArt = cols.barcodeArticle !== -1 ? (document.getElementById(`addDbCol_${cols.barcodeArticle}`)?.value || "").trim() : "";
