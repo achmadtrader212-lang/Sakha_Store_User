@@ -2427,7 +2427,7 @@
       const katField = document.createElement("div");
       katField.className = "vertical-field";
       katField.innerHTML = `
-        <label><span>Kategori (Filter)</span> <span class="badge-auto">SHEET KATEGORI</span></label>
+        <label><span>Kategori (Filter)</span> <span class="badge-auto">KATEGORI</span></label>
         <select id="addDbKategoriSelect" onchange="onAddDbKategoriChange()">
           <option value="">-- Pilih Kategori --</option>
           ${uniqueKats.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("")}
@@ -2438,7 +2438,7 @@
       const subKatField = document.createElement("div");
       subKatField.className = "vertical-field";
       subKatField.innerHTML = `
-        <label><span>Sub Kategori (Dipakai)</span> <span class="badge-auto">KOLOM D</span></label>
+        <label><span>Sub Kategori (Dipakai)</span> <span class="badge-auto">JENIS</span></label>
         <select id="addDbSubKategoriSelect" disabled>
           <option value="">-- Pilih Kategori Dahulu --</option>
         </select>
