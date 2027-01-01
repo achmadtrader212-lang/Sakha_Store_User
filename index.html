@@ -2263,6 +2263,62 @@
     }
     // ================= LOGIKA TAMBAH PRODUK DATABASE MODERN (KATEGORI & VARIAN) =================
     let addDbPendingPhotos = {};
+        const SIZE_GUIDE_DRIVE_FOLDER_ID = "11xl9es5p8GJmRs2YSBo73mQeCBo5Be_J";
+    let addDbPendingSizeGuide = null;
+
+    function getAddDbSizeGuideFileName() {
+      const cols = getProductColIndexes();
+      const namaEl = cols.nama !== -1 ? document.getElementById(`addDbCol_${cols.nama}`) : null;
+      const rawNama = (namaEl ? namaEl.value : "").trim().replace(/[\\/:*?"<>|]/g, "") || "NamaBarang";
+      const now = new Date();
+      const hhmm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+      return `${hhmm}_${rawNama}.jpg`;
+    }
+
+    function updateAddDbSizeGuideLabel() {
+      const lbl = document.getElementById("addDbSizeGuideFileName");
+      if (!lbl) return;
+      const fileName = getAddDbSizeGuideFileName();
+      lbl.textContent = fileName;
+      if (addDbPendingSizeGuide) {
+        addDbPendingSizeGuide.fileName = fileName;
+      }
+    }
+
+    function handleAddDbSizeGuideSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+
+          const jpgDataUrl = canvas.toDataURL("image/jpeg", 0.9);
+          const fileName = getAddDbSizeGuideFileName();
+
+          addDbPendingSizeGuide = {
+            fileName: fileName,
+            dataUrl: jpgDataUrl
+          };
+
+          const previewBox = document.getElementById("addDbSizeGuidePreview");
+          if (previewBox) {
+            previewBox.innerHTML = `<img src="${jpgDataUrl}" alt="${escapeHtml(fileName)}" style="width:100%; height:100%; object-fit:cover;">`;
+          }
+          updateAddDbSizeGuideLabel();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
 
     async function fetchKategoriList() {
       try {
@@ -2601,7 +2657,9 @@
         if (colIdx === cols.hargaJual || colIdx === cols.diskon) {
           inputEl.addEventListener("input", recalculateAddDbPromoPrice);
         }
-
+                if (colIdx === cols.nama) {
+          inputEl.addEventListener("input", updateAddDbSizeGuideLabel);
+        }
         fieldDiv.appendChild(inputEl);
         container.appendChild(fieldDiv);
       });
@@ -2777,6 +2835,51 @@
         if (el && el.type === "date" && val) {
           val = formatDateInputToIndo(val);
         }
+                if (hLower.includes("panduan ukuran") || hLower.includes("size guide") || colIdx === 25) {
+          const lbl = document.createElement("label");
+          lbl.innerHTML = `<span>${escapeHtml(headerName || "Panduan Ukuran")}</span> <span class="badge-auto">UPLOAD FOTO</span>`;
+          fieldDiv.appendChild(lbl);
+
+          const uploadBox = document.createElement("div");
+          uploadBox.style.cssText = "background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:10px; text-align:center; display:flex; flex-direction:column; gap:6px;";
+
+          const prevDiv = document.createElement("div");
+          prevDiv.id = "addDbSizeGuidePreview";
+          prevDiv.style.cssText = "width:100%; height:90px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:11px; color:#64748b;";
+          prevDiv.innerHTML = `<span>Belum dipilih</span>`;
+
+          const nameDiv = document.createElement("div");
+          nameDiv.id = "addDbSizeGuideFileName";
+          nameDiv.style.cssText = "font-size:10px; color:#475569; word-break:break-all; font-weight:600;";
+          nameDiv.textContent = getAddDbSizeGuideFileName();
+
+          const hiddenValInp = document.createElement("input");
+          hiddenValInp.type = "hidden";
+          hiddenValInp.id = `addDbCol_${colIdx}`;
+          hiddenValInp.dataset.colIdx = colIdx;
+
+          const fileInp = document.createElement("input");
+          fileInp.type = "file";
+          fileInp.id = "addDbSizeGuideFileInput";
+          fileInp.accept = "image/*";
+          fileInp.style.display = "none";
+          fileInp.addEventListener("change", handleAddDbSizeGuideSelect);
+
+          const btnPick = document.createElement("button");
+          btnPick.type = "button";
+          btnPick.className = "btn-upload-slot";
+          btnPick.textContent = "Pilih Foto Panduan Ukuran";
+          btnPick.addEventListener("click", () => fileInp.click());
+
+          uploadBox.appendChild(prevDiv);
+          uploadBox.appendChild(nameDiv);
+          uploadBox.appendChild(hiddenValInp);
+          uploadBox.appendChild(fileInp);
+          uploadBox.appendChild(btnPick);
+          fieldDiv.appendChild(uploadBox);
+          container.appendChild(fieldDiv);
+          return;
+        }
         if (colIdx === cols.kategori && selectedSubKategori) {
           val = selectedSubKategori;
         }
@@ -2788,7 +2891,7 @@
       try {
         const res = await fetch(SCRIPT_URL, {
           method: "POST",
-          body: JSON.stringify({
+            body: JSON.stringify({
             action: "addDatabaseProduct",
             values: rowValues,
             subKategori: selectedSubKategori,
@@ -2796,8 +2899,11 @@
             linkColIndexes: cols.links,
             folderId: PRODUCT_DRIVE_FOLDER_ID,
             photos: addDbPendingPhotos,
+            sizeGuideFolderId: SIZE_GUIDE_DRIVE_FOLDER_ID,
+            sizeGuidePhoto: addDbPendingSizeGuide,
             adminName: adminName
           })
+
         });
         const json = await res.json();
         if (json.success) {
