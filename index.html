@@ -1815,7 +1815,7 @@
       currentSheet = btnElement.getAttribute("data-sheet");
       currentMenuTitle = btnElement.getAttribute("data-title");
       document.getElementById("activeMenuTitle").textContent = currentMenuTitle;
-      document.getElementById("activeSheetSubtitle").textContent = `Sumber data: Sheet "${currentSheet}"`;
+      document.getElementById("activeSheetSubtitle").textContent = `Sumber data: "${currentSheet}"`;
       document.getElementById("searchInput").value = "";
 
       const btnAdd = document.getElementById("btnAddData");
