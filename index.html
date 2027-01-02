@@ -1301,52 +1301,40 @@
   </div>
 
   <!-- ================= MODAL DETAIL & EDIT PRODUK DATABASE ================= -->
+    <!-- ================= MODAL DETAIL & EDIT PRODUK DATABASE (IDENTIK DENGAN TAMBAH DATA) ================= -->
   <div class="modal-overlay" id="productDetailModal">
     <div class="modal-card modal-xl">
       <div class="modal-header">
-        <h3 id="prodModalTitle">Detail Produk</h3>
+        <h3 id="prodModalTitle">Detail &amp; Edit Produk</h3>
         <button type="button" class="btn-close" onclick="closeProductDetailModal()">&times;</button>
       </div>
-      <div class="modal-body">
-        <div class="product-detail-layout">
-          <div class="tx-info-card">
-            <div class="tx-info-title">Informasi Produk</div>
-            <div class="tx-kv-list" id="prodKeyValueList" style="max-height: 270px;"></div>
-
-            <div class="vertical-field" style="margin-top: 14px; background: #eff6ff; padding: 12px; border-radius: 10px; border: 1px solid #bfdbfe;">
-              <div class="vertical-field" style="margin-bottom: 8px;">
-                <label for="prodVarianInput">Varian Produk <span class="badge-auto">KLIK 10 OPSI</span></label>
-                <input type="text" id="prodVarianInput" class="varian-trigger-input" readonly placeholder="Klik untuk mengisi hingga 10 opsi varian..." onclick="openVarianModal('prodVarianInput')">
-              </div>
-
-              <label for="prodDeskripsiInput">Edit Deskripsi Produk <span class="badge-auto">KLIK POPUP FULL</span></label>
-              <textarea id="prodDeskripsiInput" rows="3" readonly class="varian-trigger-input"
-                placeholder="Klik di sini untuk membuka editor deskripsi layar penuh..."
-                onclick="openDeskripsiModal('prodDeskripsiInput')"></textarea>
-
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
-                <div class="vertical-field">
-                  <label for="prodPromoStartInput">Tanggal Awal Promo <span class="badge-auto">EDIT</span></label>
-                  <input type="date" id="prodPromoStartInput">
-                </div>
-                <div class="vertical-field">
-                  <label for="prodPromoEndInput">Tanggal Akhir Promo <span class="badge-auto">EDIT</span></label>
-                  <input type="date" id="prodPromoEndInput">
-                </div>
-              </div>
-
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
-                <div class="vertical-field">
-                  <label for="prodDiskonInput">Diskon <span class="badge-auto">EDIT</span></label>
-                  <input type="text" id="prodDiskonInput" placeholder="0" oninput="recalculateDetailPromoPrice()">
-                </div>
-                <div class="vertical-field">
-                  <label for="prodHargaPromoInput">Harga Promo <span class="badge-auto">EDIT / AUTO</span></label>
-                  <input type="text" id="prodHargaPromoInput" placeholder="0">
-                </div>
-              </div>
+      <form id="editDatabaseForm" onsubmit="saveProductDetailChanges(event)">
+        <div class="modal-body">
+          <div class="add-db-layout">
+            <div class="tx-info-card">
+              <div class="tx-info-title">Informasi Produk (Dapat Diedit)</div>
+              <div class="add-db-form-grid" id="editDbFieldsContainer"></div>
+            </div>
+            <div class="tx-info-card">
+              <div class="tx-info-title">Foto Produk (Link 1 – Link 5)</div>
+              <p style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
+                Nama file otomatis mengikuti <strong>&lt;Nama barang&gt;_ddmmyy_hhmm_1.jpg</strong> s/d <strong>_5.jpg</strong> di Google Drive.
+              </p>
+              <div id="editDbMultiUploadBox" style="margin-bottom: 10px;"></div>
+              <div class="product-photos-grid" id="prodPhotosGrid"></div>
             </div>
           </div>
+        </div>
+        <div class="modal-footer" style="justify-content: space-between;">
+          <button type="button" id="btnDeleteProductDetail" class="btn" style="background: #dc2626; color: #ffffff;" onclick="deleteDatabaseProductFromModal()">Hapus Produk</button>
+          <div style="display: flex; gap: 10px;">
+            <button type="button" class="btn btn-cancel" onclick="closeProductDetailModal()">Tutup</button>
+            <button type="submit" id="btnSaveProductDetail" class="btn btn-primary">Simpan Perubahan &amp; Foto</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
 
           <div class="tx-info-card">
             <div class="tx-info-title">Foto Produk (Link 1 – Link 5)</div>
@@ -1987,9 +1975,11 @@
       tbody.innerHTML = bodyHtml;
     }
     // ================= LOGIKA DETAIL & EDIT PRODUK DATABASE =================
+    // ================= LOGIKA DETAIL & EDIT PRODUK DATABASE (IDENTIK DENGAN TAMBAH DATA) =================
     const PRODUCT_DRIVE_FOLDER_ID = "1-d1of9LkGoOaC6wImMEBoKYpY9IXScrb";
     let activeProductRowObj = null;
     let pendingPhotoUploads = {};
+    let editDbPendingSizeGuide = null;
 
     function getProductColIndexes() {
       const norm = currentHeaders.map(h => String(h || "").trim().toLowerCase());
@@ -2027,7 +2017,6 @@
       };
     }
 
-
     function parseRupiahNumber(val) {
       let str = String(val || "0").trim();
       str = str.replace(/rp/gi, "").trim();
@@ -2044,12 +2033,22 @@
     }
 
     function recalculateDetailPromoPrice() {
-      if (!activeProductRowObj) return;
       const cols = getProductColIndexes();
-      const hargaJual = cols.hargaJual !== -1 ? parseRupiahNumber(activeProductRowObj.data[cols.hargaJual]) : 0;
-      const diskon = parseRupiahNumber(document.getElementById("prodDiskonInput").value);
+      if (cols.hargaJual === -1 || cols.diskon === -1 || cols.hargaPromo === -1) return;
+
+      const hargaJualEl = document.getElementById(`editDbCol_${cols.hargaJual}`);
+      const diskonEl = document.getElementById(`editDbCol_${cols.diskon}`);
+      const hargaPromoEl = document.getElementById(`editDbCol_${cols.hargaPromo}`);
+
+      if (!hargaJualEl || !diskonEl || !hargaPromoEl) return;
+
+      const hargaJual = parseRupiahNumber(hargaJualEl.value);
+      const diskon = parseRupiahNumber(diskonEl.value);
+
       if (hargaJual > 0) {
-        document.getElementById("prodHargaPromoInput").value = formatRibuanId(hargaJual - diskon);
+        hargaPromoEl.value = formatRibuanId(hargaJual - diskon);
+      } else {
+        hargaPromoEl.value = "";
       }
     }
 
@@ -2064,99 +2063,47 @@
       return "";
     }
 
-        function openProductDetailModal(rowArrayIndex) {
-      const rowObj = currentRows[rowArrayIndex];
-      if (!rowObj) return;
-
-      activeProductRowObj = rowObj;
-      pendingPhotoUploads = {};
-
+    function getEditDbBaseFileName() {
       const cols = getProductColIndexes();
-      const namaVal = cols.nama !== -1 ? String(rowObj.data[cols.nama] || "").trim() : `Baris ${rowObj.rowIndex}`;
-      const cleanNama = namaVal.replace(/[\\/:*?"<>|]/g, "").trim() || `produk_${rowObj.rowIndex}`;
-      const baseFileName = `${cleanNama}_${getFormattedDateTimeTag()}`;
-      const varianVal = cols.varian !== -1 ? String(rowObj.data[cols.varian] || "") : (rowObj.data[8] || "");
-      const deskripsiVal = cols.deskripsi !== -1 ? String(rowObj.data[cols.deskripsi] || "") : "";
-      const promoStartVal = cols.promoStart !== -1 ? parseIndoDateToIso(rowObj.data[cols.promoStart]) : "";
-      const promoEndVal = cols.promoEnd !== -1 ? parseIndoDateToIso(rowObj.data[cols.promoEnd]) : "";
-      const diskonVal = cols.diskon !== -1 ? String(rowObj.data[cols.diskon] || "") : "";
-      const hargaPromoVal = cols.hargaPromo !== -1 ? String(rowObj.data[cols.hargaPromo] || "") : "";
+      const rawNama = cols.nama !== -1
+        ? (document.getElementById(`editDbCol_${cols.nama}`)?.value || "").trim()
+        : "";
+      const cleanNama = rawNama.replace(/[\\/:*?"<>|]/g, "").trim() || "Nama barang";
+      return `${cleanNama}_${getFormattedDateTimeTag()}`;
+    }
 
-      document.getElementById("prodModalTitle").textContent = `Detail Produk • ${namaVal}`;
-      if (document.getElementById("prodVarianInput")) {
-        document.getElementById("prodVarianInput").value = varianVal;
-      }
-      document.getElementById("prodDeskripsiInput").value = deskripsiVal;
-      document.getElementById("prodPromoStartInput").value = promoStartVal;
-      document.getElementById("prodPromoEndInput").value = promoEndVal;
-      document.getElementById("prodDiskonInput").value = diskonVal;
-      document.getElementById("prodHargaPromoInput").value = hargaPromoVal;
-
-      const kvList = document.getElementById("prodKeyValueList");
-      kvList.innerHTML = "";
-      currentHeaders.forEach((hName, cIdx) => {
-        const hLower = String(hName || "").trim().toLowerCase();
-        if (
-          hLower.includes("harga beli") ||
-          cIdx === cols.varian ||
-          cIdx === cols.deskripsi ||
-          cIdx === cols.promoStart ||
-          cIdx === cols.promoEnd ||
-          cIdx === cols.diskon ||
-          cIdx === cols.hargaPromo ||
-          cols.links.includes(cIdx)
-        ) return;
-
-        const val = rowObj.data[cIdx] !== undefined ? rowObj.data[cIdx] : "-";
-        const div = document.createElement("div");
-        div.className = "tx-kv-row";
-        div.innerHTML = `<span class="tx-kv-key">${escapeHtml(hName || `Kolom ${cIdx + 1}`)}</span><span class="tx-kv-val">${escapeHtml(val)}</span>`;
-        kvList.appendChild(div);
-      });
-
-      const grid = document.getElementById("prodPhotosGrid");
-      grid.innerHTML = "";
-
+    function updateEditDbPhotoLabels() {
+      const baseName = getEditDbBaseFileName();
       for (let slot = 1; slot <= 5; slot++) {
-        const linkColIdx = cols.links[slot - 1];
-        const linkCellVal = linkColIdx !== -1 ? String(rowObj.data[linkColIdx] || "").trim() : "";
-        const targetFileName = `${baseFileName}_${slot}.jpg`;
-
-        const card = document.createElement("div");
-        card.className = "photo-slot-card";
-        card.innerHTML = `
-          <div class="photo-slot-title">Link ${slot}</div>
-          <div class="photo-preview-box" id="prodPhotoPreview_${slot}">
-            <span>Memuat foto...</span>
-          </div>
-          <div style="font-size:10px; color:#475569; word-break:break-all;">${escapeHtml(targetFileName)}</div>
-          <input type="file" id="prodFileInput_${slot}" accept="image/*" style="display:none;" onchange="handleProductPhotoSelect(event, ${slot}, '${escapeHtml(targetFileName)}')">
-          <button type="button" class="btn-upload-slot" onclick="document.getElementById('prodFileInput_${slot}').click()">Ganti / Upload</button>
-        `;
-        grid.appendChild(card);
-
-        loadSingleProductPhoto(slot, targetFileName, linkCellVal);
-      }
-
-      document.getElementById("productDetailModal").style.display = "flex";
-    }
-    async function loadSingleProductPhoto(slot, fileName, linkCellVal) {
-      const box = document.getElementById(`prodPhotoPreview_${slot}`);
-      try {
-        const url = `${SCRIPT_URL}?action=getProductPhoto&folderId=${encodeURIComponent(PRODUCT_DRIVE_FOLDER_ID)}&fileName=${encodeURIComponent(fileName)}&linkHint=${encodeURIComponent(linkCellVal)}`;
-        const res = await fetch(url);
-        const json = await res.json();
-        if (json.success && json.imageDataUrl) {
-          box.innerHTML = `<img src="${json.imageDataUrl}" alt="${escapeHtml(fileName)}" onclick="window.open('${json.imageDataUrl}', '_blank')" title="Klik untuk memperbesar">`;
-        } else {
-          box.innerHTML = `<span>Belum ada foto</span>`;
+        const fileName = `${baseName}_${slot}.jpg`;
+        const lbl = document.getElementById(`editDbPhotoName_${slot}`);
+        if (lbl) lbl.textContent = fileName;
+        if (pendingPhotoUploads[slot]) {
+          pendingPhotoUploads[slot].fileName = fileName;
         }
-      } catch (err) {
-        box.innerHTML = `<span style="color:#dc2626;">Gagal memuat</span>`;
       }
     }
 
-    function handleProductPhotoSelect(event, slot, targetFileName) {
+    function getEditDbSizeGuideFileName() {
+      const cols = getProductColIndexes();
+      const namaEl = cols.nama !== -1 ? document.getElementById(`editDbCol_${cols.nama}`) : null;
+      const rawNama = (namaEl ? namaEl.value : "").trim().replace(/[\\/:*?"<>|]/g, "") || "NamaBarang";
+      const now = new Date();
+      const hhmm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+      return `${hhmm}_${rawNama}.jpg`;
+    }
+
+    function updateEditDbSizeGuideLabel() {
+      const lbl = document.getElementById("editDbSizeGuideFileName");
+      if (!lbl) return;
+      const fileName = getEditDbSizeGuideFileName();
+      lbl.textContent = fileName;
+      if (editDbPendingSizeGuide) {
+        editDbPendingSizeGuide.fileName = fileName;
+      }
+    }
+
+    function handleEditDbSizeGuideSelect(event) {
       const file = event.target.files[0];
       if (!file) return;
 
@@ -2173,75 +2120,312 @@
           ctx.drawImage(img, 0, 0);
 
           const jpgDataUrl = canvas.toDataURL("image/jpeg", 0.9);
-          pendingPhotoUploads[slot] = {
-            fileName: targetFileName,
+          const fileName = getEditDbSizeGuideFileName();
+
+          editDbPendingSizeGuide = {
+            fileName: fileName,
             dataUrl: jpgDataUrl
           };
 
-          const box = document.getElementById(`prodPhotoPreview_${slot}`);
-          box.innerHTML = `<img src="${jpgDataUrl}" alt="${escapeHtml(targetFileName)}" title="Siap diupload">`;
+          const previewBox = document.getElementById("editDbSizeGuidePreview");
+          if (previewBox) {
+            previewBox.innerHTML = `<img src="${jpgDataUrl}" alt="${escapeHtml(fileName)}" style="width:100%; height:100%; object-fit:cover;">`;
+          }
+          updateEditDbSizeGuideLabel();
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    async function saveProductDetailChanges() {
-      if (!activeProductRowObj) return;
-      const btn = document.getElementById("btnSaveProductDetail");
-      btn.disabled = true;
-      btn.textContent = "Menyimpan...";
+    function onEditDbKategoriChange(preselectSub = "") {
+      const katSelect = document.getElementById("editDbKategoriSelect");
+      const subSelect = document.getElementById("editDbSubKategoriSelect");
+      if (!katSelect || !subSelect) return;
+
+      const selectedKat = katSelect.value;
+      subSelect.innerHTML = `<option value="">-- Pilih Sub Kategori --</option>`;
+
+      if (!selectedKat) {
+        subSelect.disabled = true;
+        return;
+      }
+
+      const subItems = kategoriListCache
+        .filter(item => item.kategori === selectedKat)
+        .map(item => item.subKategori);
+
+      const uniqueSubs = [...new Set(subItems)];
+      uniqueSubs.forEach(sub => {
+        const opt = document.createElement("option");
+        opt.value = sub;
+        opt.textContent = sub;
+        if (preselectSub && sub.toLowerCase() === preselectSub.toLowerCase()) {
+          opt.selected = true;
+        }
+        subSelect.appendChild(opt);
+      });
+
+      subSelect.disabled = false;
+    }
+    async function openProductDetailModal(rowArrayIndex) {
+      const rowObj = currentRows[rowArrayIndex];
+      if (!rowObj) return;
+
+      activeProductRowObj = rowObj;
+      pendingPhotoUploads = {};
+      editDbPendingSizeGuide = null;
+
+      if (kategoriListCache.length === 0) {
+        await fetchKategoriList();
+      }
+
+      const container = document.getElementById("editDbFieldsContainer");
+      const grid = document.getElementById("prodPhotosGrid");
+      container.innerHTML = "";
+      grid.innerHTML = "";
 
       const cols = getProductColIndexes();
-      const newDeskripsi = document.getElementById("prodDeskripsiInput").value;
-      const rawPromoStart = document.getElementById("prodPromoStartInput").value;
-      const rawPromoEnd = document.getElementById("prodPromoEndInput").value;
-      const diskonVal = parseRupiahNumber(document.getElementById("prodDiskonInput").value);
-      const hargaPromoVal = parseRupiahNumber(document.getElementById("prodHargaPromoInput").value);
-      const varianVal = document.getElementById("prodVarianInput") ? document.getElementById("prodVarianInput").value.trim() : "";
+      const namaVal = cols.nama !== -1 ? String(rowObj.data[cols.nama] || "").trim() : `Baris ${rowObj.rowIndex}`;
+      document.getElementById("prodModalTitle").textContent = `Detail & Edit Produk • ${namaVal}`;
 
-      const formattedPromoStart = rawPromoStart ? formatDateInputToIndo(rawPromoStart) : "";
-      const formattedPromoEnd = rawPromoEnd ? formatDateInputToIndo(rawPromoEnd) : "";
+      const dateNow = getClientDateOnly();
+      const timeNow = getClientTimeOnly();
       const adminName = currentAdminUser ? (currentAdminUser.username || currentAdminUser.email) : "Admin";
 
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "updateDatabaseProduct",
-            rowIndex: activeProductRowObj.rowIndex,
-            deskripsiColIndex: cols.deskripsi,
-            deskripsiValue: newDeskripsi,
-            varianColIndex: cols.varian,
-            varianValue: varianVal,
-            promoStartColIndex: cols.promoStart,
-            promoStartValue: formattedPromoStart,
-            promoEndColIndex: cols.promoEnd,
-            promoEndValue: formattedPromoEnd,
-            diskonColIndex: cols.diskon,
-            diskonValue: diskonVal,
-            hargaPromoColIndex: cols.hargaPromo,
-            hargaPromoValue: hargaPromoVal,
-            linkColIndexes: cols.links,
-            folderId: PRODUCT_DRIVE_FOLDER_ID,
-            photos: pendingPhotoUploads,
-            adminName: adminName
-          })
-        });
-        const json = await res.json();
-        if (json.success) {
-          closeProductDetailModal();
-          await refreshAllData();
-          alert(json.message || "Data produk dan foto berhasil diperbarui.");
-        } else {
-          alert(json.message || "Gagal menyimpan perubahan produk.");
-        }
-      } catch (err) {
-        alert("Terjadi kesalahan koneksi saat menyimpan produk.");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Simpan Perubahan & Foto";
+      const existingSubKat = cols.kategori !== -1 ? String(rowObj.data[cols.kategori] || "").trim() : "";
+      const matchedKatObj = kategoriListCache.find(
+        item => String(item.subKategori || "").trim().toLowerCase() === existingSubKat.toLowerCase()
+      );
+      const existingKat = matchedKatObj ? matchedKatObj.kategori : "";
+
+      const uniqueKats = [...new Set(kategoriListCache.map(item => item.kategori))];
+      const katField = document.createElement("div");
+      katField.className = "vertical-field";
+      katField.innerHTML = `
+        <label><span>Kategori (Filter)</span> <span class="badge-auto">KATEGORI</span></label>
+        <select id="editDbKategoriSelect" onchange="onEditDbKategoriChange()">
+          <option value="">-- Pilih Kategori --</option>
+          ${uniqueKats.map(k => `<option value="${escapeHtml(k)}" ${k === existingKat ? "selected" : ""}>${escapeHtml(k)}</option>`).join("")}
+        </select>
+      `;
+      container.appendChild(katField);
+
+      const subKatField = document.createElement("div");
+      subKatField.className = "vertical-field";
+      subKatField.innerHTML = `
+        <label><span>Sub Kategori (Dipakai)</span> <span class="badge-auto">JENIS</span></label>
+        <select id="editDbSubKategoriSelect" disabled>
+          <option value="">-- Pilih Kategori Dahulu --</option>
+        </select>
+      `;
+      container.appendChild(subKatField);
+
+      if (existingKat) {
+        onEditDbKategoriChange(existingSubKat);
+      } else if (existingSubKat) {
+        const subSelect = document.getElementById("editDbSubKategoriSelect");
+        subSelect.disabled = false;
+        subSelect.innerHTML = `<option value="${escapeHtml(existingSubKat)}" selected>${escapeHtml(existingSubKat)}</option>`;
       }
+
+      currentHeaders.forEach((headerName, colIdx) => {
+        if (cols.links.includes(colIdx)) return;
+        if (colIdx === cols.kategori) return;
+
+        const hLower = String(headerName || "").trim().toLowerCase();
+        const existingVal = rowObj.data[colIdx] !== undefined ? String(rowObj.data[colIdx]) : "";
+        const fieldDiv = document.createElement("div");
+        fieldDiv.className = "vertical-field";
+
+        if (hLower.includes("deskripsi") || hLower.includes("keterangan")) {
+          fieldDiv.classList.add("full-span");
+        }
+
+        if (hLower.includes("panduan ukuran") || hLower.includes("size guide") || colIdx === 25) {
+          const lbl = document.createElement("label");
+          lbl.innerHTML = `<span>${escapeHtml(headerName || "Panduan Ukuran")}</span> <span class="badge-auto">UPLOAD FOTO</span>`;
+          fieldDiv.appendChild(lbl);
+
+          const uploadBox = document.createElement("div");
+          uploadBox.style.cssText = "background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:10px; text-align:center; display:flex; flex-direction:column; gap:6px;";
+
+          const prevDiv = document.createElement("div");
+          prevDiv.id = "editDbSizeGuidePreview";
+          prevDiv.style.cssText = "width:100%; height:90px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:11px; color:#64748b;";
+          prevDiv.innerHTML = existingVal
+            ? `<span style="color:#1e3a8a; font-weight:600; padding:4px;">File tersimpan: ${escapeHtml(existingVal)}</span>`
+            : `<span>Belum dipilih</span>`;
+
+          const nameDiv = document.createElement("div");
+          nameDiv.id = "editDbSizeGuideFileName";
+          nameDiv.style.cssText = "font-size:10px; color:#475569; word-break:break-all; font-weight:600;";
+          nameDiv.textContent = existingVal || getEditDbSizeGuideFileName();
+
+          const hiddenValInp = document.createElement("input");
+          hiddenValInp.type = "hidden";
+          hiddenValInp.id = `editDbCol_${colIdx}`;
+          hiddenValInp.value = existingVal;
+
+          const fileInp = document.createElement("input");
+          fileInp.type = "file";
+          fileInp.id = "editDbSizeGuideFileInput";
+          fileInp.accept = "image/*";
+          fileInp.style.display = "none";
+          fileInp.addEventListener("change", handleEditDbSizeGuideSelect);
+
+          const btnPick = document.createElement("button");
+          btnPick.type = "button";
+          btnPick.className = "btn-upload-slot";
+          btnPick.textContent = "Ganti / Pilih Foto Panduan Ukuran";
+          btnPick.addEventListener("click", () => fileInp.click());
+
+          uploadBox.appendChild(prevDiv);
+          uploadBox.appendChild(nameDiv);
+          uploadBox.appendChild(hiddenValInp);
+          uploadBox.appendChild(fileInp);
+          uploadBox.appendChild(btnPick);
+          fieldDiv.appendChild(uploadBox);
+          container.appendChild(fieldDiv);
+          return;
+        }
+        if (colIdx === cols.varian || hLower === "varian" || hLower === "size") {
+          fieldDiv.classList.add("full-span");
+          const stockTargetId = cols.stock !== -1 ? `editDbCol_${cols.stock}` : "";
+          fieldDiv.innerHTML = `
+            <label><span>${escapeHtml(headerName || "Varian")}</span> <span class="badge-auto">KLIK UNTUK 10 OPSI</span></label>
+            <input type="text" id="editDbCol_${colIdx}" value="${escapeHtml(existingVal)}" readonly
+              class="varian-trigger-input"
+              placeholder="Klik di sini untuk mengisi hingga 10 opsi varian..."
+              onclick="openVarianModal('editDbCol_${colIdx}', '${stockTargetId}')">
+          `;
+          container.appendChild(fieldDiv);
+          return;
+        }
+
+        let badgeHtml = "";
+        let isReadOnly = false;
+        let displayVal = existingVal;
+        let inputType = "text";
+
+        if (hLower === "tanggal" || hLower.includes("tgl input") || hLower.includes("tanggal input")) {
+          isReadOnly = true;
+          badgeHtml = '<span class="badge-readonly">DIKUNCI</span>';
+        } else if (hLower === "jam" || hLower.includes("waktu")) {
+          isReadOnly = true;
+          badgeHtml = '<span class="badge-readonly">DIKUNCI</span>';
+        } else if (hLower.includes("update") || hLower.includes("diubah")) {
+          displayVal = `${dateNow} ${timeNow}`;
+          isReadOnly = true;
+          badgeHtml = '<span class="badge-auto">AUTO UPDATE</span>';
+        } else if (hLower === "admin" || hLower === "operator") {
+          displayVal = adminName;
+          isReadOnly = true;
+          badgeHtml = '<span class="badge-auto">AUTO ADMIN</span>';
+        } else if (hLower.includes("promo") && (hLower.includes("awal") || hLower.includes("akhir") || hLower.includes("mulai") || hLower.includes("selesai") || hLower.includes("tanggal") || hLower.includes("tgl"))) {
+          inputType = "date";
+          displayVal = parseIndoDateToIso(existingVal);
+          badgeHtml = '<span class="badge-readonly">PILIH TANGGAL</span>';
+        }
+
+        const label = document.createElement("label");
+        label.innerHTML = `<span>${escapeHtml(headerName || `Kolom ${colIdx + 1}`)}</span> ${badgeHtml}`;
+        fieldDiv.appendChild(label);
+
+        let inputEl;
+        if (hLower.includes("deskripsi") || hLower.includes("keterangan")) {
+          inputEl = document.createElement("textarea");
+          inputEl.rows = 3;
+          inputEl.readOnly = true;
+          inputEl.className = "varian-trigger-input";
+          inputEl.value = displayVal;
+          inputEl.placeholder = "Klik untuk mengetik deskripsi di layar penuh...";
+          inputEl.addEventListener("click", () => openDeskripsiModal(`editDbCol_${colIdx}`));
+        } else if (hLower === "gender" || hLower.includes("jenis kelamin")) {
+          inputEl = document.createElement("select");
+          const genderOptions = ["", "Mens", "Womens", "Unisex", "Kids"];
+          genderOptions.forEach(gVal => {
+            const opt = document.createElement("option");
+            opt.value = gVal;
+            opt.textContent = gVal === "" ? "-- Pilih Gender --" : gVal;
+            if (gVal.toLowerCase() === displayVal.trim().toLowerCase()) {
+              opt.selected = true;
+            }
+            inputEl.appendChild(opt);
+          });
+        } else {
+          inputEl = document.createElement("input");
+          inputEl.type = inputType;
+          inputEl.value = displayVal;
+          if (!isReadOnly && inputType === "text") {
+            inputEl.placeholder = `Masukkan ${headerName}...`;
+          }
+        }
+
+        inputEl.id = `editDbCol_${colIdx}`;
+        if (isReadOnly) {
+          inputEl.readOnly = true;
+        }
+
+        if (colIdx === cols.hargaJual || colIdx === cols.diskon) {
+          inputEl.addEventListener("input", recalculateDetailPromoPrice);
+        }
+        if (colIdx === cols.nama) {
+          inputEl.addEventListener("input", () => {
+            updateEditDbSizeGuideLabel();
+            updateEditDbPhotoLabels();
+          });
+        }
+
+        fieldDiv.appendChild(inputEl);
+        container.appendChild(fieldDiv);
+      });
+
+      const multiBox = document.getElementById("editDbMultiUploadBox");
+      if (multiBox) {
+        multiBox.innerHTML = "";
+        const multiInp = document.createElement("input");
+        multiInp.type = "file";
+        multiInp.id = "editDbMultiFileInput";
+        multiInp.accept = "image/*";
+        multiInp.multiple = true;
+        multiInp.style.display = "none";
+        multiInp.addEventListener("change", handleEditDbMultiPhotoSelect);
+
+        const multiBtn = document.createElement("button");
+        multiBtn.type = "button";
+        multiBtn.className = "btn btn-primary";
+        multiBtn.style.cssText = "width: 100%; font-size: 12px;";
+        multiBtn.textContent = "Pilih Banyak Foto Sekaligus (Maks. 5 Foto)";
+        multiBtn.addEventListener("click", () => multiInp.click());
+
+        multiBox.appendChild(multiInp);
+        multiBox.appendChild(multiBtn);
+      }
+
+      const baseFileName = getEditDbBaseFileName();
+      for (let slot = 1; slot <= 5; slot++) {
+        const linkColIdx = cols.links[slot - 1];
+        const linkCellVal = linkColIdx !== -1 ? String(rowObj.data[linkColIdx] || "").trim() : "";
+        const targetFileName = `${baseFileName}_${slot}.jpg`;
+
+        const card = document.createElement("div");
+        card.className = "photo-slot-card";
+        card.innerHTML = `
+          <div class="photo-slot-title">Link ${slot}</div>
+          <div class="photo-preview-box" id="prodPhotoPreview_${slot}">
+            <span>Memuat foto...</span>
+          </div>
+          <div id="editDbPhotoName_${slot}" style="font-size:10px; color:#475569; word-break:break-all;">${escapeHtml(linkCellVal || targetFileName)}</div>
+          <input type="file" id="prodFileInput_${slot}" accept="image/*" style="display:none;" onchange="handleProductPhotoSelect(event, ${slot})">
+          <button type="button" class="btn-upload-slot" onclick="document.getElementById('prodFileInput_${slot}').click()">Ganti / Upload</button>
+        `;
+        grid.appendChild(card);
+
+        loadSingleProductPhoto(slot, targetFileName, linkCellVal);
+      }
+
+      document.getElementById("productDetailModal").style.display = "flex";
     }
 
     function closeProductDetailModal() {
