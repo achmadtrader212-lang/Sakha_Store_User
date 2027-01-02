@@ -2324,19 +2324,26 @@
           inputEl.value = displayVal;
           inputEl.placeholder = "Klik untuk mengetik deskripsi di layar penuh...";
           inputEl.addEventListener("click", () => openDeskripsiModal(`editDbCol_${colIdx}`));
-        } else if (hLower === "gender" || hLower.includes("jenis kelamin")) {
+               } else if (hLower === "gender" || hLower.includes("jenis kelamin")) {
           inputEl = document.createElement("select");
           const genderOptions = ["", "Mens", "Womens", "Unisex", "Kids"];
           genderOptions.forEach(gVal => {
             const opt = document.createElement("option");
             opt.value = gVal;
             opt.textContent = gVal === "" ? "-- Pilih Gender --" : gVal;
-            if (gVal.toLowerCase() === displayVal.trim().toLowerCase()) {
-              opt.selected = true;
-            }
+            inputEl.appendChild(opt);
+          });
+        } else if (hLower.includes("kondisi")) {
+          inputEl = document.createElement("select");
+          const kondisiOptions = ["", "Baru", "Bekas"];
+          kondisiOptions.forEach(kVal => {
+            const opt = document.createElement("option");
+            opt.value = kVal;
+            opt.textContent = kVal === "" ? "-- Pilih Kondisi Barang --" : kVal;
             inputEl.appendChild(opt);
           });
         } else {
+
           inputEl = document.createElement("input");
           inputEl.type = inputType;
           inputEl.value = displayVal;
@@ -3002,13 +3009,28 @@
           inputEl.className = "varian-trigger-input";
           inputEl.placeholder = "Klik untuk mengetik deskripsi di layar penuh...";
           inputEl.addEventListener("click", () => openDeskripsiModal(`addDbCol_${colIdx}`));
-        } else if (hLower === "gender" || hLower.includes("jenis kelamin")) {
+                } else if (hLower === "gender" || hLower.includes("jenis kelamin")) {
           inputEl = document.createElement("select");
           const genderOptions = ["", "Mens", "Womens", "Unisex", "Kids"];
           genderOptions.forEach(gVal => {
             const opt = document.createElement("option");
             opt.value = gVal;
             opt.textContent = gVal === "" ? "-- Pilih Gender --" : gVal;
+            if (gVal.toLowerCase() === displayVal.trim().toLowerCase()) {
+              opt.selected = true;
+            }
+            inputEl.appendChild(opt);
+          });
+        } else if (hLower.includes("kondisi")) {
+          inputEl = document.createElement("select");
+          const kondisiOptions = ["", "Baru", "Bekas"];
+          kondisiOptions.forEach(kVal => {
+            const opt = document.createElement("option");
+            opt.value = kVal;
+            opt.textContent = kVal === "" ? "-- Pilih Kondisi Barang --" : kVal;
+            if (kVal.toLowerCase() === displayVal.trim().toLowerCase()) {
+              opt.selected = true;
+            }
             inputEl.appendChild(opt);
           });
         } else {
