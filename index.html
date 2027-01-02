@@ -2675,7 +2675,7 @@
           inputEl.addEventListener("click", () => openDeskripsiModal(`addDbCol_${colIdx}`));
         } else if (hLower === "gender" || hLower.includes("jenis kelamin")) {
           inputEl = document.createElement("select");
-          const genderOptions = ["", "Mens", "Womens", "All", "Others"];
+          const genderOptions = ["", "Mens", "Womens", "Unisex", "Kids"];
           genderOptions.forEach(gVal => {
             const opt = document.createElement("option");
             opt.value = gVal;
