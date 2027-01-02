@@ -2072,17 +2072,10 @@
       pendingPhotoUploads = {};
 
       const cols = getProductColIndexes();
-      let baseFileName = "";
-
-      if (cols.barcodeArticle !== -1 && String(rowObj.data[cols.barcodeArticle] || "").trim()) {
-        baseFileName = String(rowObj.data[cols.barcodeArticle]).trim();
-      } else {
-        const bVal = cols.barcode !== -1 ? String(rowObj.data[cols.barcode] || "").trim() : "";
-        const aVal = cols.article !== -1 ? String(rowObj.data[cols.article] || "").trim() : "";
-        if (bVal && aVal) {
-          baseFileName = `${bVal}_${aVal}`;
-        } else {
-          baseFileName = bVal || aVal || `produk_${rowObj.rowIndex}`;
+      const cols = getProductColIndexes();
+      const namaVal = cols.nama !== -1 ? String(rowObj.data[cols.nama] || "").trim() : `Baris ${rowObj.rowIndex}`;
+      const cleanNama = namaVal.replace(/[\\/:*?"<>|]/g, "").trim() || `produk_${rowObj.rowIndex}`;
+      const baseFileName = `${cleanNama}_${getFormattedDateTimeTag()}`;
         }
       }
 
@@ -2705,8 +2698,12 @@
           inputEl.addEventListener("input", recalculateAddDbPromoPrice);
         }
                 if (colIdx === cols.nama) {
-          inputEl.addEventListener("input", updateAddDbSizeGuideLabel);
+          inputEl.addEventListener("input", () => {
+            updateAddDbSizeGuideLabel();
+            updateAddDbPhotoLabels();
+          });
         }
+
         fieldDiv.appendChild(inputEl);
         container.appendChild(fieldDiv);
       });
@@ -2778,16 +2775,26 @@
       document.getElementById("addDatabaseModal").style.display = "flex";
 
     }
-    function getAddDbBaseFileName() {
-      const cols = getProductColIndexes();
-      const bArt = cols.barcodeArticle !== -1 ? (document.getElementById(`addDbCol_${cols.barcodeArticle}`)?.value || "").trim() : "";
-      if (bArt) return bArt;
+    function getFormattedDateTimeTag() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  const dd = pad(now.getDate());
+  const mm = pad(now.getMonth() + 1);
+  const yy = String(now.getFullYear()).slice(-2);
+  const hh = pad(now.getHours());
+  const min = pad(now.getMinutes());
+  return `${dd}${mm}${yy}_${hh}${min}`;
+}
 
-      const bVal = cols.barcode !== -1 ? (document.getElementById(`addDbCol_${cols.barcode}`)?.value || "").trim() : "";
-      const aVal = cols.article !== -1 ? (document.getElementById(`addDbCol_${cols.article}`)?.value || "").trim() : "";
-      if (bVal && aVal) return `${bVal}_${aVal}`;
-      return bVal || aVal || "produk";
-    }
+   function getAddDbBaseFileName() {
+  const cols = getProductColIndexes();
+  const rawNama = cols.nama !== -1
+    ? (document.getElementById(`addDbCol_${cols.nama}`)?.value || "").trim()
+    : "";
+  // Bersihkan karakter ilegal nama file agar aman di Google Drive
+  const cleanNama = rawNama.replace(/[\\/:*?"<>|]/g, "").trim() || "Nama barang";
+  return `${cleanNama}_${getFormattedDateTimeTag()}`;
+}
 
     function updateAddDbPhotoLabels() {
       const baseName = getAddDbBaseFileName();
