@@ -2064,7 +2064,7 @@
       return "";
     }
 
-    function openProductDetailModal(rowArrayIndex) {
+        function openProductDetailModal(rowArrayIndex) {
       const rowObj = currentRows[rowArrayIndex];
       if (!rowObj) return;
 
@@ -2072,12 +2072,14 @@
       pendingPhotoUploads = {};
 
       const cols = getProductColIndexes();
-      const cols = getProductColIndexes();
       const namaVal = cols.nama !== -1 ? String(rowObj.data[cols.nama] || "").trim() : `Baris ${rowObj.rowIndex}`;
       const cleanNama = namaVal.replace(/[\\/:*?"<>|]/g, "").trim() || `produk_${rowObj.rowIndex}`;
       const baseFileName = `${cleanNama}_${getFormattedDateTimeTag()}`;
+
+      const varianVal = cols.varian !== -1 ? String(rowObj.data[cols.varian] || "") : (rowObj.data[8] || "");
+
         }
-      }
+    
 
       const namaVal = cols.nama !== -1 ? String(rowObj.data[cols.nama] || "").trim() : `Baris ${rowObj.rowIndex}`;
       const varianVal = cols.varian !== -1 ? String(rowObj.data[cols.varian] || "") : (rowObj.data[8] || "");
