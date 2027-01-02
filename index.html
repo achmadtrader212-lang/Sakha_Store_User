@@ -2075,13 +2075,6 @@
       const namaVal = cols.nama !== -1 ? String(rowObj.data[cols.nama] || "").trim() : `Baris ${rowObj.rowIndex}`;
       const cleanNama = namaVal.replace(/[\\/:*?"<>|]/g, "").trim() || `produk_${rowObj.rowIndex}`;
       const baseFileName = `${cleanNama}_${getFormattedDateTimeTag()}`;
-
-      const varianVal = cols.varian !== -1 ? String(rowObj.data[cols.varian] || "") : (rowObj.data[8] || "");
-
-        }
-    
-
-      const namaVal = cols.nama !== -1 ? String(rowObj.data[cols.nama] || "").trim() : `Baris ${rowObj.rowIndex}`;
       const varianVal = cols.varian !== -1 ? String(rowObj.data[cols.varian] || "") : (rowObj.data[8] || "");
       const deskripsiVal = cols.deskripsi !== -1 ? String(rowObj.data[cols.deskripsi] || "") : "";
       const promoStartVal = cols.promoStart !== -1 ? parseIndoDateToIso(rowObj.data[cols.promoStart]) : "";
